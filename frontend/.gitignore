@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Production builds
+dist/
+build/
+
+# Test coverage
+coverage/
+
+# Tool caches
+.cache/
+.parcel-cache/
+.vite/
+.eslintcache
+
+# VS Code workspace settings
+.vscode/
+*.code-workspace
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Package manager and development logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript incremental build metadata (if TypeScript is added later)
+*.tsbuildinfo
+
