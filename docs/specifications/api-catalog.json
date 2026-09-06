@@ -1,0 +1,198 @@
+{
+  "document": {
+    "name": "Railway and Bus Booking System API Catalog",
+    "version": "1.0.0",
+    "databaseSnapshot": "db/snapshot2/db_snapshot2.1_forPostgres.sql",
+    "baseUrl": "/api/v1",
+    "purpose": "Machine-readable API planning contract for agents and CRUD learning",
+    "status": "planning",
+    "notes": [
+      "This catalog is a planned API contract. Confirm exact enum and column names against generated entities before implementation.",
+      "PostgreSQL is the transactional source of truth.",
+      "Authentication is not implemented yet; X-User-Id is a temporary mock identity header."
+    ]
+  },
+  "httpConventions": {
+    "requestHeaders": {
+      "Content-Type": { "value": "application/json", "when": "Requests with JSON body" },
+      "Accept": { "value": "application/json", "when": "All API requests" },
+      "X-User-Id": { "value": "UUID", "when": "User-owned endpoints during mock-auth phase", "meaning": "Identifies the mock app user; later replaced by authenticated principal" },
+      "X-Idempotency-Key": { "value": "opaque string, 1-100 chars", "when": "Booking/payment creation retries", "meaning": "Makes a retry return the original result instead of creating a duplicate operation" }
+    },
+    "parameterLocations": {
+      "path": "Required identifier embedded in URL, e.g. /vehicles/{vehicleId}",
+      "query": "Optional filters, pagination and sorting after ?, e.g. ?page=0&size=20",
+      "header": "Request metadata outside the JSON body, e.g. X-User-Id",
+      "body": "JSON data used to create or update a resource"
+    },
+    "pagination": { "pageStartsAt": 0, "defaultSize": 20, "maxSize": 100, "sortFormat": "field,asc|desc" },
+    "statusCodes": { "200": "OK", "201": "Created", "204": "No Content", "400": "Bad Request", "401": "Missing/invalid identity", "403": "Forbidden", "404": "Not Found", "409": "Conflict", "500": "Unexpected error" }
+  },
+  "commonSchemas": {
+    "uuid": { "type": "string", "format": "uuid", "example": "4f5b2f0d-7d1a-4a3d-9a7e-123456789abc" },
+    "page": { "type": "object", "required": ["content", "page", "size", "totalElements", "totalPages"], "properties": { "content": { "type": "array" }, "page": { "type": "integer", "minimum": 0 }, "size": { "type": "integer", "minimum": 1, "maximum": 100 }, "totalElements": { "type": "integer" }, "totalPages": { "type": "integer" }, "first": { "type": "boolean" }, "last": { "type": "boolean" } } },
+    "error": { "type": "object", "required": ["timestamp", "status", "code", "message", "path"], "properties": { "timestamp": { "type": "string", "format": "date-time" }, "status": { "type": "integer" }, "code": { "type": "string" }, "message": { "type": "string" }, "path": { "type": "string" }, "fieldErrors": { "type": "array" } } }
+  },
+  "resources": {
+    "vehicles": {
+      "description": "Train or bus used by a trip.",
+      "dependencies": [],
+      "enums": { "vehicleType": ["TRAIN", "BUS"], "status": ["ACTIVE", "INACTIVE"] },
+      "requestExample": { "code": "TRAIN-SE-001", "name": "SE Express 1", "vehicleType": "TRAIN", "status": "ACTIVE", "description": "Vietnam railway passenger train" },
+      "responseExample": { "id": "uuid", "code": "TRAIN-SE-001", "name": "SE Express 1", "vehicleType": "TRAIN", "status": "ACTIVE", "description": "Vietnam railway passenger train" },
+      "endpoints": [
+        { "operationId": "createVehicle", "method": "POST", "path": "/vehicles", "parameters": [], "body": "VehicleCreateRequest", "responses": { "201": "VehicleResponse", "400": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "getVehicle", "method": "GET", "path": "/vehicles/{vehicleId}", "parameters": [{ "in": "path", "name": "vehicleId", "required": true, "schema": "uuid" }], "responses": { "200": "VehicleResponse", "404": "ErrorResponse" } },
+        { "operationId": "listVehicles", "method": "GET", "path": "/vehicles", "parameters": [{ "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }, { "in": "query", "name": "sort", "schema": "string", "example": "name,asc" }, { "in": "query", "name": "status", "schema": "VehicleStatus" }, { "in": "query", "name": "vehicleType", "schema": "VehicleType" }, { "in": "query", "name": "keyword", "schema": "string" }], "responses": { "200": "Page<VehicleResponse>" } },
+        { "operationId": "patchVehicle", "method": "PATCH", "path": "/vehicles/{vehicleId}", "parameters": [{ "in": "path", "name": "vehicleId", "required": true, "schema": "uuid" }], "body": "VehiclePatchRequest", "responses": { "200": "VehicleResponse", "400": "ErrorResponse", "404": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "deleteVehicle", "method": "DELETE", "path": "/vehicles/{vehicleId}", "parameters": [{ "in": "path", "name": "vehicleId", "required": true, "schema": "uuid" }], "responses": { "204": "empty", "404": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "listVehicleSections", "method": "GET", "path": "/vehicles/{vehicleId}/sections", "parameters": [{ "in": "path", "name": "vehicleId", "required": true, "schema": "uuid" }, { "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }], "responses": { "200": "Page<VehicleSectionResponse>", "404": "ErrorResponse" } }
+      ]
+    },
+    "vehicleSections": {
+      "description": "Coach/car/section belonging to a vehicle.",
+      "dependencies": ["vehicles"],
+      "requestExample": { "code": "CAR-01", "name": "Coach 01", "sectionType": "COACH", "displayOrder": 1, "status": "ACTIVE" },
+      "endpoints": [
+        { "operationId": "createVehicleSection", "method": "POST", "path": "/vehicles/{vehicleId}/sections", "parameters": [{ "in": "path", "name": "vehicleId", "required": true, "schema": "uuid" }], "body": "VehicleSectionCreateRequest", "responses": { "201": "VehicleSectionResponse", "400": "ErrorResponse", "404": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "getVehicleSection", "method": "GET", "path": "/vehicle-sections/{sectionId}", "parameters": [{ "in": "path", "name": "sectionId", "required": true, "schema": "uuid" }], "responses": { "200": "VehicleSectionResponse", "404": "ErrorResponse" } },
+        { "operationId": "patchVehicleSection", "method": "PATCH", "path": "/vehicle-sections/{sectionId}", "parameters": [{ "in": "path", "name": "sectionId", "required": true, "schema": "uuid" }], "body": "VehicleSectionPatchRequest", "responses": { "200": "VehicleSectionResponse", "400": "ErrorResponse", "404": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "deleteVehicleSection", "method": "DELETE", "path": "/vehicle-sections/{sectionId}", "parameters": [{ "in": "path", "name": "sectionId", "required": true, "schema": "uuid" }], "responses": { "204": "empty", "409": "ErrorResponse" } }
+      ]
+    },
+    "seats": {
+      "description": "Bookable seat/berth belonging to a vehicle section.",
+      "dependencies": ["vehicleSections"],
+      "requestExample": { "code": "A01", "seatType": "SEAT", "rowNumber": 1, "columnNumber": 1, "displayOrder": 1, "status": "ACTIVE" },
+      "endpoints": [
+        { "operationId": "createSeat", "method": "POST", "path": "/vehicle-sections/{sectionId}/seats", "parameters": [{ "in": "path", "name": "sectionId", "required": true, "schema": "uuid" }], "body": "SeatCreateRequest", "responses": { "201": "SeatResponse", "400": "ErrorResponse", "404": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "listSeats", "method": "GET", "path": "/vehicle-sections/{sectionId}/seats", "parameters": [{ "in": "path", "name": "sectionId", "required": true, "schema": "uuid" }, { "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }, { "in": "query", "name": "seatType", "schema": "string" }], "responses": { "200": "Page<SeatResponse>" } },
+        { "operationId": "getSeat", "method": "GET", "path": "/seats/{seatId}", "parameters": [{ "in": "path", "name": "seatId", "required": true, "schema": "uuid" }], "responses": { "200": "SeatResponse", "404": "ErrorResponse" } },
+        { "operationId": "patchSeat", "method": "PATCH", "path": "/seats/{seatId}", "parameters": [{ "in": "path", "name": "seatId", "required": true, "schema": "uuid" }], "body": "SeatPatchRequest", "responses": { "200": "SeatResponse", "409": "ErrorResponse" } },
+        { "operationId": "deleteSeat", "method": "DELETE", "path": "/seats/{seatId}", "parameters": [{ "in": "path", "name": "seatId", "required": true, "schema": "uuid" }], "responses": { "204": "empty", "409": "ErrorResponse" } }
+      ]
+    },
+    "stations": {
+      "description": "Origin, destination or intermediate station.",
+      "dependencies": [],
+      "requestExample": { "code": "HNI", "name": "Ha Noi Station", "city": "Ha Noi", "address": "120 Le Duan", "status": "ACTIVE" },
+      "endpoints": [
+        { "operationId": "createStation", "method": "POST", "path": "/stations", "body": "StationCreateRequest", "responses": { "201": "StationResponse", "400": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "getStation", "method": "GET", "path": "/stations/{stationId}", "parameters": [{ "in": "path", "name": "stationId", "required": true, "schema": "uuid" }], "responses": { "200": "StationResponse", "404": "ErrorResponse" } },
+        { "operationId": "listStations", "method": "GET", "path": "/stations", "parameters": [{ "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }, { "in": "query", "name": "keyword", "schema": "string" }, { "in": "query", "name": "city", "schema": "string" }, { "in": "query", "name": "status", "schema": "string" }], "responses": { "200": "Page<StationResponse>" } },
+        { "operationId": "patchStation", "method": "PATCH", "path": "/stations/{stationId}", "parameters": [{ "in": "path", "name": "stationId", "required": true, "schema": "uuid" }], "body": "StationPatchRequest", "responses": { "200": "StationResponse", "409": "ErrorResponse" } },
+        { "operationId": "deleteStation", "method": "DELETE", "path": "/stations/{stationId}", "parameters": [{ "in": "path", "name": "stationId", "required": true, "schema": "uuid" }], "responses": { "204": "empty", "409": "ErrorResponse" } }
+      ]
+    },
+    "routes": {
+      "description": "Ordered sequence of stations used by trips.",
+      "dependencies": ["stations"],
+      "requestExample": { "code": "HNI-SGN", "name": "Ha Noi - Sai Gon", "status": "ACTIVE", "stops": [{ "stationId": "uuid-hni", "stopOrder": 1, "arrivalOffsetMinutes": 0, "departureOffsetMinutes": 0 }, { "stationId": "uuid-sgn", "stopOrder": 2, "arrivalOffsetMinutes": 1920, "departureOffsetMinutes": 1920 }] },
+      "endpoints": [
+        { "operationId": "createRoute", "method": "POST", "path": "/routes", "body": "RouteCreateRequest", "transaction": "create route and all stops atomically", "responses": { "201": "RouteDetailResponse", "400": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "getRoute", "method": "GET", "path": "/routes/{routeId}", "parameters": [{ "in": "path", "name": "routeId", "required": true, "schema": "uuid" }], "responses": { "200": "RouteDetailResponse", "404": "ErrorResponse" } },
+        { "operationId": "listRoutes", "method": "GET", "path": "/routes", "parameters": [{ "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }, { "in": "query", "name": "originStationId", "schema": "uuid" }, { "in": "query", "name": "destinationStationId", "schema": "uuid" }], "responses": { "200": "Page<RouteSummaryResponse>" } },
+        { "operationId": "replaceRouteStops", "method": "PUT", "path": "/routes/{routeId}/stops", "parameters": [{ "in": "path", "name": "routeId", "required": true, "schema": "uuid" }], "body": "ReplaceRouteStopsRequest", "transaction": "replace all stops atomically", "responses": { "200": "RouteDetailResponse", "400": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "deleteRoute", "method": "DELETE", "path": "/routes/{routeId}", "parameters": [{ "in": "path", "name": "routeId", "required": true, "schema": "uuid" }], "responses": { "204": "empty", "409": "ErrorResponse" } }
+      ]
+    },
+    "trips": {
+      "description": "A scheduled execution of a route with a vehicle.",
+      "dependencies": ["routes", "vehicles"],
+      "requestExample": { "routeId": "uuid-route", "vehicleId": "uuid-vehicle", "departureTime": "2026-10-01T07:00:00+07:00", "arrivalTime": "2026-10-02T07:00:00+07:00", "status": "SCHEDULED" },
+      "endpoints": [
+        { "operationId": "createTrip", "method": "POST", "path": "/trips", "body": "TripCreateRequest", "responses": { "201": "TripResponse", "400": "ErrorResponse", "404": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "getTrip", "method": "GET", "path": "/trips/{tripId}", "parameters": [{ "in": "path", "name": "tripId", "required": true, "schema": "uuid" }], "responses": { "200": "TripDetailResponse", "404": "ErrorResponse" } },
+        { "operationId": "searchTrips", "method": "GET", "path": "/trips", "parameters": [{ "in": "query", "name": "originStationId", "schema": "uuid" }, { "in": "query", "name": "destinationStationId", "schema": "uuid" }, { "in": "query", "name": "departureDate", "schema": "date", "example": "2026-10-01" }, { "in": "query", "name": "status", "schema": "string" }, { "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }], "responses": { "200": "Page<TripSummaryResponse>" } },
+        { "operationId": "updateTripStatus", "method": "PATCH", "path": "/trips/{tripId}/status", "parameters": [{ "in": "path", "name": "tripId", "required": true, "schema": "uuid" }], "body": "UpdateTripStatusRequest", "responses": { "200": "TripResponse", "409": "ErrorResponse" } },
+        { "operationId": "getTripSeatAvailability", "method": "GET", "path": "/trips/{tripId}/seat-availability", "parameters": [{ "in": "path", "name": "tripId", "required": true, "schema": "uuid" }], "responses": { "200": "SeatAvailabilityResponse" } }
+      ]
+    },
+    "appUsers": {
+      "description": "Temporary mock users until authentication is implemented.",
+      "dependencies": [],
+      "requestExample": { "email": "user@example.com", "fullName": "Nguyen Van A", "phone": "0900000000", "status": "ACTIVE" },
+      "endpoints": [
+        { "operationId": "createAppUser", "method": "POST", "path": "/app-users", "body": "AppUserCreateRequest", "responses": { "201": "AppUserResponse", "409": "ErrorResponse" } },
+        { "operationId": "getAppUser", "method": "GET", "path": "/app-users/{userId}", "parameters": [{ "in": "path", "name": "userId", "required": true, "schema": "uuid" }], "responses": { "200": "AppUserResponse", "404": "ErrorResponse" } },
+        { "operationId": "listAppUsers", "method": "GET", "path": "/app-users", "parameters": [{ "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }, { "in": "query", "name": "keyword", "schema": "string" }], "responses": { "200": "Page<AppUserResponse>" } },
+        { "operationId": "patchAppUser", "method": "PATCH", "path": "/app-users/{userId}", "parameters": [{ "in": "path", "name": "userId", "required": true, "schema": "uuid" }], "body": "AppUserPatchRequest", "responses": { "200": "AppUserResponse" } }
+      ]
+    },
+    "bookings": {
+      "description": "Transactional reservation owned by a mock app user.",
+      "dependencies": ["appUsers", "trips", "seats"],
+      "requiredHeaders": ["X-User-Id", "X-Idempotency-Key"],
+      "requestExample": { "tripId": "uuid-trip", "items": [{ "seatId": "uuid-seat", "passengerName": "Nguyen Van A", "passengerDocumentNo": "012345678901" }] },
+      "responseExample": { "id": "uuid-booking", "bookingCode": "BK-20261001-000001", "userId": "uuid-user", "tripId": "uuid-trip", "status": "PENDING", "totalAmount": 250000, "currency": "VND", "items": [{ "seatId": "uuid-seat", "seatCode": "A01", "passengerName": "Nguyen Van A", "price": 250000 }] },
+      "businessRules": ["Server calculates totalAmount", "Selected seats must belong to the trip vehicle", "Seat collision returns 409", "Retry with same idempotency key returns original booking"],
+      "endpoints": [
+        { "operationId": "createBooking", "method": "POST", "path": "/bookings", "headers": [{ "name": "X-User-Id", "required": true, "schema": "uuid" }, { "name": "X-Idempotency-Key", "required": true, "schema": "string" }], "body": "BookingCreateRequest", "transaction": "create booking and reserve items atomically", "responses": { "201": "BookingDetailResponse", "400": "ErrorResponse", "401": "ErrorResponse", "404": "ErrorResponse", "409": "ErrorResponse" } },
+        { "operationId": "getBooking", "method": "GET", "path": "/bookings/{bookingId}", "headers": [{ "name": "X-User-Id", "required": true, "schema": "uuid" }], "parameters": [{ "in": "path", "name": "bookingId", "required": true, "schema": "uuid" }], "responses": { "200": "BookingDetailResponse", "401": "ErrorResponse", "403": "ErrorResponse", "404": "ErrorResponse" } },
+        { "operationId": "listMyBookings", "method": "GET", "path": "/bookings/me", "headers": [{ "name": "X-User-Id", "required": true, "schema": "uuid" }], "parameters": [{ "in": "query", "name": "status", "schema": "string" }, { "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }], "responses": { "200": "Page<BookingSummaryResponse>" } },
+        { "operationId": "cancelBooking", "method": "POST", "path": "/bookings/{bookingId}/cancel", "headers": [{ "name": "X-User-Id", "required": true, "schema": "uuid" }], "parameters": [{ "in": "path", "name": "bookingId", "required": true, "schema": "uuid" }], "body": "CancelBookingRequest", "responses": { "200": "BookingDetailResponse", "409": "ErrorResponse" } }
+      ]
+    },
+    "payments": {
+      "description": "Payment records and development mock payment completion.",
+      "dependencies": ["bookings"],
+      "requestExample": { "method": "MOCK_CARD", "amount": 250000, "currency": "VND" },
+      "responseExample": { "id": "uuid-payment", "bookingId": "uuid-booking", "status": "PENDING", "method": "MOCK_CARD", "amount": 250000, "currency": "VND" },
+      "endpoints": [
+        { "operationId": "createPayment", "method": "POST", "path": "/bookings/{bookingId}/payments", "headers": [{ "name": "X-User-Id", "required": true, "schema": "uuid" }], "parameters": [{ "in": "path", "name": "bookingId", "required": true, "schema": "uuid" }], "body": "PaymentCreateRequest", "responses": { "201": "PaymentResponse", "409": "ErrorResponse" } },
+        { "operationId": "mockPaymentSuccess", "method": "POST", "path": "/payments/{paymentId}/mock-success", "parameters": [{ "in": "path", "name": "paymentId", "required": true, "schema": "uuid" }], "developmentOnly": true, "transaction": "payment success, booking confirmation and ticket issuance", "responses": { "200": "PaymentSuccessResponse", "409": "ErrorResponse" } },
+        { "operationId": "getPayment", "method": "GET", "path": "/payments/{paymentId}", "parameters": [{ "in": "path", "name": "paymentId", "required": true, "schema": "uuid" }], "responses": { "200": "PaymentResponse", "404": "ErrorResponse" } }
+      ]
+    },
+    "tickets": {
+      "description": "Issued travel proof created after successful payment.",
+      "dependencies": ["payments", "bookings"],
+      "responseExample": { "id": "uuid-ticket", "ticketCode": "TK-20261001-000001", "bookingId": "uuid-booking", "tripId": "uuid-trip", "passengerName": "Nguyen Van A", "seatCode": "A01", "status": "ISSUED", "issuedAt": "2026-09-06T10:20:00Z" },
+      "endpoints": [
+        { "operationId": "getTicket", "method": "GET", "path": "/tickets/{ticketId}", "headers": [{ "name": "X-User-Id", "required": true, "schema": "uuid" }], "parameters": [{ "in": "path", "name": "ticketId", "required": true, "schema": "uuid" }], "responses": { "200": "TicketResponse", "403": "ErrorResponse", "404": "ErrorResponse" } },
+        { "operationId": "listMyTickets", "method": "GET", "path": "/tickets/me", "headers": [{ "name": "X-User-Id", "required": true, "schema": "uuid" }], "parameters": [{ "in": "query", "name": "status", "schema": "string" }, { "in": "query", "name": "page", "schema": "integer", "default": 0 }, { "in": "query", "name": "size", "schema": "integer", "default": 20 }], "responses": { "200": "Page<TicketResponse>" } },
+        { "operationId": "getTicketByCode", "method": "GET", "path": "/tickets/by-code/{ticketCode}", "parameters": [{ "in": "path", "name": "ticketCode", "required": true, "schema": "string" }], "responses": { "200": "TicketResponse", "404": "ErrorResponse" } }
+      ]
+    }
+  },
+  "schemas": {
+    "VehicleCreateRequest": { "required": ["code", "name", "vehicleType"], "properties": { "code": "string", "name": "string", "vehicleType": "TRAIN|BUS", "status": "ACTIVE|INACTIVE", "description": "string|null" } },
+    "VehiclePatchRequest": { "properties": { "name": "string", "status": "ACTIVE|INACTIVE", "description": "string|null" } },
+    "VehicleSectionCreateRequest": { "required": ["code", "name", "sectionType"], "properties": { "code": "string", "name": "string", "sectionType": "string", "displayOrder": "integer", "status": "string" } },
+    "VehicleSectionPatchRequest": { "properties": { "name": "string", "displayOrder": "integer", "status": "string" } },
+    "SeatCreateRequest": { "required": ["code", "seatType"], "properties": { "code": "string", "seatType": "string", "rowNumber": "integer", "columnNumber": "integer", "displayOrder": "integer", "status": "string" } },
+    "SeatPatchRequest": { "properties": { "seatType": "string", "rowNumber": "integer", "columnNumber": "integer", "displayOrder": "integer", "status": "string" } },
+    "StationCreateRequest": { "required": ["code", "name"], "properties": { "code": "string", "name": "string", "city": "string", "address": "string", "status": "string" } },
+    "StationPatchRequest": { "properties": { "name": "string", "city": "string", "address": "string", "status": "string" } },
+    "RouteCreateRequest": { "required": ["code", "name", "stops"], "properties": { "code": "string", "name": "string", "status": "string", "stops": "RouteStop[]" } },
+    "RouteStop": { "required": ["stationId", "stopOrder"], "properties": { "stationId": "uuid", "stopOrder": "integer", "arrivalOffsetMinutes": "integer", "departureOffsetMinutes": "integer" } },
+    "ReplaceRouteStopsRequest": { "required": ["stops"], "properties": { "stops": "RouteStop[]" } },
+    "TripCreateRequest": { "required": ["routeId", "vehicleId", "departureTime", "arrivalTime"], "properties": { "routeId": "uuid", "vehicleId": "uuid", "departureTime": "date-time", "arrivalTime": "date-time", "status": "string" } },
+    "UpdateTripStatusRequest": { "required": ["status"], "properties": { "status": "string" } },
+    "AppUserCreateRequest": { "required": ["email", "fullName"], "properties": { "email": "string", "fullName": "string", "phone": "string", "status": "string" } },
+    "AppUserPatchRequest": { "properties": { "fullName": "string", "phone": "string", "status": "string" } },
+    "BookingCreateRequest": { "required": ["tripId", "items"], "properties": { "tripId": "uuid", "items": "BookingItemCreateRequest[]" } },
+    "BookingItemCreateRequest": { "required": ["seatId", "passengerName"], "properties": { "seatId": "uuid", "passengerName": "string", "passengerDocumentNo": "string" } },
+    "CancelBookingRequest": { "properties": { "reason": "string" } },
+    "PaymentCreateRequest": { "required": ["method", "currency"], "properties": { "method": "MOCK_CARD|MOCK_CASH", "amount": "number", "currency": "VND" } },
+    "VehicleResponse": { "properties": { "id": "uuid", "code": "string", "name": "string", "vehicleType": "string", "status": "string", "description": "string|null" } },
+    "VehicleSectionResponse": { "properties": { "id": "uuid", "vehicleId": "uuid", "code": "string", "name": "string", "sectionType": "string", "displayOrder": "integer", "status": "string" } },
+    "SeatResponse": { "properties": { "id": "uuid", "sectionId": "uuid", "code": "string", "seatType": "string", "rowNumber": "integer", "columnNumber": "integer", "status": "string" } },
+    "StationResponse": { "properties": { "id": "uuid", "code": "string", "name": "string", "city": "string", "address": "string", "status": "string" } },
+    "RouteDetailResponse": { "properties": { "id": "uuid", "code": "string", "name": "string", "status": "string", "stops": "RouteStopResponse[]" } },
+    "RouteStopResponse": { "properties": { "id": "uuid", "stationId": "uuid", "stationCode": "string", "stationName": "string", "stopOrder": "integer", "arrivalOffsetMinutes": "integer", "departureOffsetMinutes": "integer" } },
+    "TripResponse": { "properties": { "id": "uuid", "routeId": "uuid", "vehicleId": "uuid", "departureTime": "date-time", "arrivalTime": "date-time", "status": "string" } },
+    "BookingDetailResponse": { "properties": { "id": "uuid", "bookingCode": "string", "userId": "uuid", "tripId": "uuid", "status": "string", "totalAmount": "number", "currency": "string", "items": "BookingItemResponse[]" } },
+    "PaymentResponse": { "properties": { "id": "uuid", "bookingId": "uuid", "status": "string", "method": "string", "amount": "number", "currency": "string" } },
+    "PaymentSuccessResponse": { "properties": { "paymentId": "uuid", "paymentStatus": "SUCCESS", "bookingStatus": "CONFIRMED", "ticketId": "uuid" } },
+    "TicketResponse": { "properties": { "id": "uuid", "ticketCode": "string", "bookingId": "uuid", "tripId": "uuid", "passengerName": "string", "seatCode": "string", "status": "string", "issuedAt": "date-time" } },
+    "ErrorResponse": { "properties": { "timestamp": "date-time", "status": "integer", "code": "string", "message": "string", "path": "string", "fieldErrors": "FieldError[]" } }
+  },
+  "agentGuidance": {
+    "implementationOrder": ["vehicles", "vehicleSections", "seats", "stations", "routes", "trips", "appUsers", "bookings", "payments", "tickets"],
+    "controllerResponsibilities": ["map HTTP input to request DTO", "trigger bean validation", "delegate to service", "map service result to response DTO"],
+    "serviceResponsibilities": ["business rules", "transactions", "state transitions", "authorization checks", "total calculation"],
+    "repositoryResponsibilities": ["database queries only", "pagination/filter queries", "avoid N+1"],
+    "doNot": ["do not trust client totalAmount", "do not expose JPA entities directly", "do not use X-User-Id as real authentication", "do not add distributed locks before proving need"]
+  }
+}

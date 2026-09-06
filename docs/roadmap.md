@@ -3,7 +3,7 @@
 ## Phase 0 — Foundation
 
 - [ ] Initialize Spring Boot project
-- [ ] Configure PostgreSQL
+- [x] Configure PostgreSQL
 - [ ] Configure Maven
 - [ ] Establish package structure
 - [ ] Configure environment variables

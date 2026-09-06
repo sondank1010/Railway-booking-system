@@ -56,7 +56,7 @@ CREATE TYPE "passenger_type" AS ENUM (
 	'CHILDREN'
 );
 
-CREATE TYPE "seat_status" AS ENUM (
+CREATE TYPE "ticket_status" AS ENUM (
 	'HELD',
 	'CONFIRMED',
 	'RELEASED'
@@ -335,7 +335,7 @@ CREATE TABLE IF NOT EXISTS "booking_passenger" (
 CREATE INDEX "idx_booking_passenger_booking"
 ON "booking_passenger" ("booking_id");
 
-CREATE TABLE IF NOT EXISTS "seat" (
+CREATE TABLE IF NOT EXISTS "ticket" (
 	"id" UUID NOT NULL,
 	"booking_id" UUID NOT NULL,
 	"passenger_id" UUID NOT NULL,
@@ -347,30 +347,30 @@ CREATE TABLE IF NOT EXISTS "seat" (
 	"destination_sequence" INTEGER NOT NULL,
 	"seat_label" VARCHAR(20) NOT NULL,
 	"price_amount" NUMERIC(12,2) NOT NULL,
-	"status" SEAT_STATUS NOT NULL,
+	"status" TICKET_STATUS NOT NULL,
 	"held_until" TIMESTAMPTZ,
 	"created_at" TIMESTAMPTZ NOT NULL,
 	"updated_at" TIMESTAMPTZ,
-	CONSTRAINT "pk_seat" PRIMARY KEY ("id"),
-	CONSTRAINT "ck_seat_segment_order"
+	CONSTRAINT "pk_ticket" PRIMARY KEY ("id"),
+	CONSTRAINT "ck_ticket_segment_order"
 		CHECK ("origin_sequence" < "destination_sequence"),
-	CONSTRAINT "ck_seat_price_amount_non_negative"
+	CONSTRAINT "ck_ticket_price_amount_non_negative"
 		CHECK ("price_amount" >= 0)
 );
 
-CREATE INDEX "idx_seat_booking"
-ON "seat" ("booking_id");
+CREATE INDEX "idx_ticket_booking"
+ON "ticket" ("booking_id");
 
-CREATE INDEX "idx_seat_trip_segment_status"
-ON "seat" (
+CREATE INDEX "idx_ticket_trip_segment_status"
+ON "ticket" (
 	"trip_id",
 	"origin_sequence",
 	"destination_sequence",
 	"status"
 );
 
-CREATE INDEX "idx_seat_trip_seat_status"
-ON "seat" ("trip_seat_id", "status");
+CREATE INDEX "idx_ticket_trip_seat_status"
+ON "ticket" ("trip_seat_id", "status");
 
 CREATE TABLE IF NOT EXISTS "payment" (
 	"id" UUID NOT NULL,
@@ -456,28 +456,28 @@ ALTER TABLE "booking_passenger"
 ADD CONSTRAINT "fk_booking_passenger_booking"
 FOREIGN KEY("booking_id") REFERENCES "booking"("id")
 ON UPDATE NO ACTION ON DELETE NO ACTION;
-ALTER TABLE "seat"
-ADD CONSTRAINT "fk_seat_booking"
+ALTER TABLE "ticket"
+ADD CONSTRAINT "fk_ticket_booking"
 FOREIGN KEY("booking_id") REFERENCES "booking"("id")
 ON UPDATE NO ACTION ON DELETE NO ACTION;
-ALTER TABLE "seat"
-ADD CONSTRAINT "fk_seat_passenger"
+ALTER TABLE "ticket"
+ADD CONSTRAINT "fk_ticket_passenger"
 FOREIGN KEY("passenger_id") REFERENCES "booking_passenger"("id")
 ON UPDATE NO ACTION ON DELETE NO ACTION;
-ALTER TABLE "seat"
-ADD CONSTRAINT "fk_seat_trip_seat"
+ALTER TABLE "ticket"
+ADD CONSTRAINT "fk_ticket_trip_seat"
 FOREIGN KEY("trip_seat_id") REFERENCES "trip_seat"("id")
 ON UPDATE NO ACTION ON DELETE NO ACTION;
-ALTER TABLE "seat"
-ADD CONSTRAINT "fk_seat_trip"
+ALTER TABLE "ticket"
+ADD CONSTRAINT "fk_ticket_trip"
 FOREIGN KEY("trip_id") REFERENCES "trip"("id")
 ON UPDATE NO ACTION ON DELETE NO ACTION;
-ALTER TABLE "seat"
-ADD CONSTRAINT "fk_seat_origin_stop"
+ALTER TABLE "ticket"
+ADD CONSTRAINT "fk_ticket_origin_stop"
 FOREIGN KEY("origin_stop_id") REFERENCES "trip_stop"("id")
 ON UPDATE NO ACTION ON DELETE NO ACTION;
-ALTER TABLE "seat"
-ADD CONSTRAINT "fk_seat_destination_stop"
+ALTER TABLE "ticket"
+ADD CONSTRAINT "fk_ticket_destination_stop"
 FOREIGN KEY("destination_stop_id") REFERENCES "trip_stop"("id")
 ON UPDATE NO ACTION ON DELETE NO ACTION;
 ALTER TABLE "payment"
@@ -489,13 +489,16 @@ ON UPDATE NO ACTION ON DELETE NO ACTION;
 -- exclusion constraint.
 CREATE EXTENSION IF NOT EXISTS "btree_gist";
 
-ALTER TABLE "seat"
-ADD CONSTRAINT "ex_seat_no_overlapping_active_segments" 
+ALTER TABLE "ticket"
+ADD CONSTRAINT "ex_ticket_no_overlapping_active_segments" 
 EXCLUDE USING GIST (
 	"trip_seat_id" WITH =,
 	int4range("origin_sequence", "destination_sequence", '[)') WITH &&
 )
 WHERE ("status" IN ('HELD', 'CONFIRMED'));
+
+
+
 
 
 
