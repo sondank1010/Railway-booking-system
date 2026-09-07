@@ -1,0 +1,9 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: bookingId was a scalar foreign key.
+public class BookingPassenger {
+  private java.util.UUID id;
+  private String bookingId, firstName, lastName, identityNumber, phone, email;
+  private dev.sondank.projectbackend.model.enums.PassengerType passengerType;
+  private java.sql.Timestamp createdAt;
+}

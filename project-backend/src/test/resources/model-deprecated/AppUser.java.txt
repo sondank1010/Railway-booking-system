@@ -1,0 +1,8 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: scalar fields only; not an active source file.
+public class AppUser {
+  private java.util.UUID id;
+  private String externalSubject, email, phone, firstName, lastName, status;
+  private java.sql.Timestamp createdAt, updatedAt;
+}

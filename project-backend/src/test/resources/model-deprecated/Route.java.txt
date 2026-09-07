@@ -1,0 +1,10 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot.
+public class Route {
+  private String id;
+  private String code, name, description;
+  private dev.sondank.projectbackend.model.enums.TransportType transportType;
+  private boolean isActive;
+  private java.sql.Timestamp createdAt, updatedAt;
+}

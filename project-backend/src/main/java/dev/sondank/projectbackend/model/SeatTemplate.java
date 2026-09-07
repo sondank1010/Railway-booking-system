@@ -2,6 +2,8 @@ package dev.sondank.projectbackend.model;
 
 import dev.sondank.projectbackend.model.enums.SeatType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,9 +31,10 @@ public class SeatTemplate {
   private String seatClass;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private SeatType seatType;
-  private long rowNumber;
-  private long columnNumber;
+  private int rowNumber;
+  private int columnNumber;
   private boolean isActive;
 
 

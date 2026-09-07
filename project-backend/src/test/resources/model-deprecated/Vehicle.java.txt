@@ -1,0 +1,10 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot.
+public class Vehicle {
+  private java.util.UUID id;
+  private String code, name, operator;
+  private dev.sondank.projectbackend.model.enums.VehicleType vehicleType;
+  private dev.sondank.projectbackend.model.enums.VehicleStatus status;
+  private java.sql.Timestamp createdAt, updatedAt;
+}

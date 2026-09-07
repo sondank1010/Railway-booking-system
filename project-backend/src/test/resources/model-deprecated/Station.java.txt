@@ -1,0 +1,10 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot.
+public class Station {
+  private java.util.UUID id;
+  private String code, name, address, city;
+  private dev.sondank.projectbackend.model.enums.StationType stationType;
+  private boolean isActive;
+  private java.sql.Timestamp createdAt, updatedAt;
+}

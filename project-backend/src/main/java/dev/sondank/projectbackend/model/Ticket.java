@@ -2,6 +2,8 @@ package dev.sondank.projectbackend.model;
 
 import dev.sondank.projectbackend.model.enums.TicketStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -46,14 +48,15 @@ public class Ticket {
   @JoinColumn(name = "destination_stop_id", nullable = false)
   private TripStop destinationStop;
 
-  private long originSequence;
-  private long destinationSequence;
+  private int originSequence;
+  private int destinationSequence;
   private String seatLabel;
 
   @Column(name = "price_amount",  precision = 12, scale = 2)
   private BigDecimal priceAmount;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private TicketStatus status;
 
   private java.sql.Timestamp heldUntil;

@@ -27,7 +27,8 @@ public class RouteStop {
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "station_id", nullable = false)
   private Station station;
-  private long stopSequence;
+
+  private int stopSequence;
 
 
 }

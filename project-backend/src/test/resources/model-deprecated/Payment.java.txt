@@ -1,0 +1,10 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: bookingId was a scalar foreign key.
+public class Payment {
+  private java.util.UUID id;
+  private String bookingId, provider, idempotencyKey, failureReason;
+  private java.math.BigDecimal amount;
+  private dev.sondank.projectbackend.model.enums.PaymentStatus status;
+  private java.sql.Timestamp paidAt, createdAt, updatedAt;
+}

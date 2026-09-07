@@ -1,0 +1,8 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: tripId and stationId were scalar foreign keys.
+public class TripStop {
+  private java.util.UUID id, tripId, stationId;
+  private long stopSequence;
+  private java.sql.Timestamp arriveAt, departureAt;
+}

@@ -3,6 +3,8 @@ package dev.sondank.projectbackend.model;
 
 import dev.sondank.projectbackend.model.enums.PassengerType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.*;
 
 import java.util.UUID;
@@ -24,11 +26,13 @@ public class BookingPassenger {
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "booking_id", nullable = false)
   private Booking booking;
+
   private String firstName;
   private String lastName;
   private String identityNumber;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private PassengerType passengerType;
 
   private String phone;

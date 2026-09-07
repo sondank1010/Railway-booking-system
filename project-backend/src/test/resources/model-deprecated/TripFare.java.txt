@@ -1,0 +1,8 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: trip and stop IDs were scalar foreign keys.
+public class TripFare {
+  private java.util.UUID id, tripId, originStopId, destinationStopId;
+  private String seatClass;
+  private java.math.BigDecimal amount;
+}

@@ -28,7 +28,7 @@ public class TripStop {
   @JoinColumn(name = "station_id", nullable = false)
   private Station station;
 
-  private long stopSequence;
+  private int stopSequence;
 
   private java.sql.Timestamp arriveAt;
   private java.sql.Timestamp departureAt;

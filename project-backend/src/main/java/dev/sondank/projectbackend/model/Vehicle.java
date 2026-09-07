@@ -4,6 +4,8 @@ package dev.sondank.projectbackend.model;
 import dev.sondank.projectbackend.model.enums.VehicleStatus;
 import dev.sondank.projectbackend.model.enums.VehicleType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,11 +31,13 @@ public class Vehicle {
   private String name;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private VehicleType vehicleType;
 
   private String operator;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private VehicleStatus status;
 
   private java.sql.Timestamp createdAt;

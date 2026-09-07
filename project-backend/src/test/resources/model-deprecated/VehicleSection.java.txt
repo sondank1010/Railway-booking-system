@@ -1,0 +1,9 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: vehicleId was a scalar foreign key.
+public class VehicleSection {
+  private java.util.UUID id, vehicleId;
+  private String code, name;
+  private dev.sondank.projectbackend.model.enums.VehicleSectionType sectionType;
+  private long displayOrder;
+}

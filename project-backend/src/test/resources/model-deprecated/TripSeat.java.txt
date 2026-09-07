@@ -1,0 +1,9 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: tripId and seatTemplateId were scalar foreign keys.
+public class TripSeat {
+  private java.util.UUID id, tripId, seatTemplateId;
+  private String sectionCode, seatLabel;
+  private dev.sondank.projectbackend.model.enums.SeatType seatType;
+  private dev.sondank.projectbackend.model.enums.TripSeatStatus status;
+}

@@ -4,6 +4,8 @@ package dev.sondank.projectbackend.model;
 import dev.sondank.projectbackend.model.enums.SeatType;
 import dev.sondank.projectbackend.model.enums.TripSeatStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,9 +37,11 @@ public class TripSeat {
   private String seatLabel;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private SeatType seatType;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private TripSeatStatus status;
 
   @OneToMany(mappedBy = "tripSeat", fetch = FetchType.LAZY)

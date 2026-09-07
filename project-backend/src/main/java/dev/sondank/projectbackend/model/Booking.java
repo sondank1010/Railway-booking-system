@@ -2,6 +2,8 @@ package dev.sondank.projectbackend.model;
 
 import dev.sondank.projectbackend.model.enums.BookingStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,6 +31,7 @@ public class Booking {
   private AppUser user;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private BookingStatus status;
 
   @Column(name = "total_amount", precision = 12, scale = 2)

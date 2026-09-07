@@ -1,0 +1,10 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: sectionId was a scalar foreign key.
+public class SeatTemplate {
+  private java.util.UUID id, sectionId;
+  private String seatLabel, seatClass;
+  private dev.sondank.projectbackend.model.enums.SeatType seatType;
+  private long rowNumber, columnNumber;
+  private boolean isActive;
+}

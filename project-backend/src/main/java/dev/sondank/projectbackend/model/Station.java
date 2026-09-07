@@ -2,6 +2,8 @@ package dev.sondank.projectbackend.model;
 
 import dev.sondank.projectbackend.model.enums.StationType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -27,6 +29,7 @@ public class Station {
   private String name;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private StationType stationType;
 
   private String address;

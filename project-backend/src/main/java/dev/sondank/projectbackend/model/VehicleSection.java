@@ -2,6 +2,8 @@ package dev.sondank.projectbackend.model;
 
 import dev.sondank.projectbackend.model.enums.VehicleSectionType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,8 +31,9 @@ public class VehicleSection {
   private String name;
 
   @Enumerated(EnumType.STRING)
+  @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private VehicleSectionType sectionType;
-  private long displayOrder;
+  private int displayOrder;
 
   @OneToMany(mappedBy = "section", fetch = FetchType.LAZY)
   private java.util.List<SeatTemplate> seatTemplates = new java.util.ArrayList<>();

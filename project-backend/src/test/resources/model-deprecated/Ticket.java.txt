@@ -1,0 +1,12 @@
+package dev.sondank.projectbackend.model;
+
+// Pre-mapping snapshot: all relationship IDs were scalar foreign keys.
+public class Ticket {
+  private java.util.UUID id, bookingId, passengerId, tripId, tripSeatId,
+      originStopId, destinationStopId;
+  private long originSequence, destinationSequence;
+  private String seatLabel;
+  private java.math.BigDecimal priceAmount;
+  private dev.sondank.projectbackend.model.enums.TicketStatus status;
+  private java.sql.Timestamp heldUntil, createdAt, updatedAt;
+}
