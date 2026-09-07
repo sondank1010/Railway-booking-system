@@ -1,0 +1,58 @@
+package dev.sondank.projectbackend.model;
+
+import dev.sondank.projectbackend.model.enums.TripStatus;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "trip")
+public class Trip {
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private UUID id;
+  private String tripCode;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "route_id", nullable = false)
+  private Route route;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "vehicle_id", nullable = false)
+  private Vehicle vehicle;
+
+  private java.sql.Timestamp departureAt;
+  private java.sql.Timestamp arrivalAt;
+
+  @Enumerated(EnumType.STRING)
+  private TripStatus status;
+
+  private java.sql.Timestamp bookingOpenAt;
+  private java.sql.Timestamp bookingCloseAt;
+  private java.sql.Timestamp createdAt;
+  private java.sql.Timestamp updatedAt;
+
+  @OneToMany(mappedBy = "trip", fetch = FetchType.LAZY)
+  private java.util.List<TripStop> stops = new java.util.ArrayList<>();
+
+  @OneToMany(mappedBy = "trip", fetch = FetchType.LAZY)
+  private java.util.List<TripSeat> seats = new java.util.ArrayList<>();
+
+  @OneToMany(mappedBy = "trip", fetch = FetchType.LAZY)
+  private java.util.List<TripFare> fares = new java.util.ArrayList<>();
+
+  @OneToMany(mappedBy = "trip", fetch = FetchType.LAZY)
+  private java.util.List<Ticket> tickets = new java.util.ArrayList<>();
+
+
+
+}

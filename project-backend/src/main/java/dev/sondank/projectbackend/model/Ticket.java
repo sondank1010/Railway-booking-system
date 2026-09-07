@@ -1,0 +1,65 @@
+package dev.sondank.projectbackend.model;
+
+import dev.sondank.projectbackend.model.enums.TicketStatus;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "ticket")
+public class Ticket {
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private UUID id;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "booking_id", nullable = false)
+  private Booking booking;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "passenger_id", nullable = false)
+  private BookingPassenger passenger;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "trip_id", nullable = false)
+  private Trip trip;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "trip_seat_id", nullable = false)
+  private TripSeat tripSeat;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "origin_stop_id", nullable = false)
+  private TripStop originStop;
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "destination_stop_id", nullable = false)
+  private TripStop destinationStop;
+
+  private long originSequence;
+  private long destinationSequence;
+  private String seatLabel;
+
+  @Column(name = "price_amount",  precision = 12, scale = 2)
+  private BigDecimal priceAmount;
+
+  @Enumerated(EnumType.STRING)
+  private TicketStatus status;
+
+  private java.sql.Timestamp heldUntil;
+  private java.sql.Timestamp createdAt;
+  private java.sql.Timestamp updatedAt;
+
+
+
+}
