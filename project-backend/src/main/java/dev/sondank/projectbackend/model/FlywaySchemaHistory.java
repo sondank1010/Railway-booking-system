@@ -7,8 +7,11 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 
+@Component
 @Getter
 @Setter
 @AllArgsConstructor
@@ -23,7 +26,7 @@ public class FlywaySchemaHistory {
   private String script;
   private long checksum;
   private String installedBy;
-  private java.sql.Timestamp installedOn;
+  private Instant installedOn;
   private long executionTime;
   private boolean success;
 

@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +29,8 @@ public class AppUser {
   private String firstName;
   private String lastName;
   private String status;
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Instant createdAt;
+  private Instant updatedAt;
 
   @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
   private List<Booking> bookings = new ArrayList<>();

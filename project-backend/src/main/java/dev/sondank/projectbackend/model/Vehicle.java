@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,8 +41,8 @@ public class Vehicle {
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private VehicleStatus status;
 
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Instant createdAt;
+  private Instant updatedAt;
 
   @OneToMany(mappedBy = "vehicle", fetch = FetchType.LAZY)
   private List<VehicleSection> sections = new ArrayList<>();

@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -32,17 +33,17 @@ public class Trip {
   @JoinColumn(name = "vehicle_id", nullable = false)
   private Vehicle vehicle;
 
-  private java.sql.Timestamp departureAt;
-  private java.sql.Timestamp arrivalAt;
+  private Instant departureAt;
+  private Instant arrivalAt;
 
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private TripStatus status;
 
-  private java.sql.Timestamp bookingOpenAt;
-  private java.sql.Timestamp bookingCloseAt;
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Instant bookingOpenAt;
+  private Instant bookingCloseAt;
+  private Instant createdAt;
+  private Instant updatedAt;
 
   @OneToMany(mappedBy = "trip", fetch = FetchType.LAZY)
   private java.util.List<TripStop> stops = new java.util.ArrayList<>();

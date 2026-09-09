@@ -9,6 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,8 +34,8 @@ public class Route {
 
   private String description;
   private boolean isActive;
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Instant createdAt;
+  private Instant updatedAt;
 
   @OneToMany(mappedBy = "route", fetch = FetchType.LAZY)
   private List<RouteStop> stops = new ArrayList<>();
