@@ -1,8 +1,8 @@
 package dev.sondank.projectbackend.service;
 
-import dev.sondank.projectbackend.dto.vehicle.VehicleCreateRequestDTO;
-import dev.sondank.projectbackend.dto.vehicle.VehicleResponseDTO;
-import dev.sondank.projectbackend.dto.vehicle.VehicleUpdateRequestDTO;
+import dev.sondank.projectbackend.dto.vehicle.VehicleCreateRequest;
+import dev.sondank.projectbackend.dto.vehicle.VehicleResponse;
+import dev.sondank.projectbackend.dto.vehicle.VehicleUpdateRequest;
 import dev.sondank.projectbackend.mapper.VehicleMapper;
 import dev.sondank.projectbackend.model.Vehicle;
 import dev.sondank.projectbackend.repository.VehicleRepository;
@@ -30,18 +30,18 @@ public class VehicleService {
         this.vehicleMapper = vehicleMapper;
     }
 
-    public VehicleResponseDTO getVehicleById(UUID id)  {
+    public VehicleResponse getVehicleById(UUID id)  {
         Vehicle vehicle = vehicleRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
         return (vehicleMapper.toVehicleResponseDTO(vehicle));
     }
 
-    public List<VehicleResponseDTO> getAllVehicles() {
+    public List<VehicleResponse> getAllVehicles() {
         List<Vehicle> vehicles = vehicleRepository.findAll();
         return vehicleMapper.toVehicleResponseDTOs(vehicles);
     }
 
-    public VehicleResponseDTO getVehicleByCode(String code) {
+    public VehicleResponse getVehicleByCode(String code) {
         Vehicle vehicle = vehicleRepository.findByCode(code)
                 .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
         return (vehicleMapper.toVehicleResponseDTO(vehicle));
@@ -49,12 +49,11 @@ public class VehicleService {
 
     @Transactional
     public void deleteVehicleById(UUID id) {
-        if (!vehicleRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found");
-        }
+        Vehicle vehicle = vehicleRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
 
         try {
-            vehicleRepository.deleteById(id);
+            vehicleRepository.delete(vehicle);
             vehicleRepository.flush();
         } catch (DataIntegrityViolationException e) {
             throw new  ResponseStatusException(HttpStatus.CONFLICT, "Vehicle is already in use");
@@ -63,13 +62,12 @@ public class VehicleService {
     }
 
     @Transactional
-    public void deleteVehicleByCode(String  code) {
-        if(!vehicleRepository.existsByCode(code)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found");
-        }
+    public void deleteVehicleByCode(String code) {
+        Vehicle vehicle = vehicleRepository.findByCode(code)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
 
         try {
-            vehicleRepository.deleteByCode(code);
+            vehicleRepository.delete(vehicle);
             vehicleRepository.flush();
         } catch (DataIntegrityViolationException e) {
             throw new  ResponseStatusException(HttpStatus.CONFLICT, "Vehicle is already in use");
@@ -77,7 +75,7 @@ public class VehicleService {
     }
 
     @Transactional
-    public VehicleResponseDTO createVehicle(VehicleCreateRequestDTO request) {
+    public VehicleResponse createVehicle(VehicleCreateRequest request) {
         if (vehicleRepository.existsByCode(request.code())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Vehicle code already exists");
         }
@@ -92,7 +90,7 @@ public class VehicleService {
     }
 
     @Transactional
-    public VehicleResponseDTO updateVehicleById(UUID id, VehicleUpdateRequestDTO request) {
+    public VehicleResponse updateVehicleById(UUID id, VehicleUpdateRequest request) {
         Vehicle vehicle = vehicleRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
 

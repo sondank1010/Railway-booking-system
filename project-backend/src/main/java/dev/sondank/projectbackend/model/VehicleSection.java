@@ -16,7 +16,10 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name="vehicle_section")
+@Table(name="vehicle_section", uniqueConstraints = {@UniqueConstraint(
+        name = "uk_vehicle_section_vehicle_display_order",
+        columnNames = {"vehicle_id", "display_order"}
+)})
 public class VehicleSection {
 
   @Id
@@ -28,12 +31,14 @@ public class VehicleSection {
   private Vehicle vehicle;
 
   private String code;
+
   private String name;
 
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private VehicleSectionType sectionType;
-  private int displayOrder;
+
+  private Integer displayOrder;
 
   @OneToMany(mappedBy = "section", fetch = FetchType.LAZY)
   private java.util.List<SeatTemplate> seatTemplates = new java.util.ArrayList<>();

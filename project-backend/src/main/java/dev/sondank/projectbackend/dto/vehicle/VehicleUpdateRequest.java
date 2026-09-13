@@ -4,7 +4,7 @@ import dev.sondank.projectbackend.model.enums.VehicleStatus;
 import dev.sondank.projectbackend.model.enums.VehicleType;
 import jakarta.validation.constraints.Size;
 
-public record VehicleUpdateRequestDTO(
+public record VehicleUpdateRequest(
         @Size(max = 40, message = "Vehicle code must not exceed 40 characters")
         String code,
 
@@ -19,7 +19,7 @@ public record VehicleUpdateRequestDTO(
         VehicleStatus status
 ) {
 
-    public VehicleUpdateRequestDTO {
+    public VehicleUpdateRequest {
         if (code != null) {
             code = code.trim().toUpperCase();
         }

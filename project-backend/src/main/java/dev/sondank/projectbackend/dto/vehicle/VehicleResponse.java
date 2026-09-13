@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 
-public record VehicleResponseDTO(
+public record VehicleResponse(
         UUID id,
         String code,
         String name,

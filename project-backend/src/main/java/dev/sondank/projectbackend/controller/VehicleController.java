@@ -1,8 +1,8 @@
 package dev.sondank.projectbackend.controller;
 
-import dev.sondank.projectbackend.dto.vehicle.VehicleCreateRequestDTO;
-import dev.sondank.projectbackend.dto.vehicle.VehicleResponseDTO;
-import dev.sondank.projectbackend.dto.vehicle.VehicleUpdateRequestDTO;
+import dev.sondank.projectbackend.dto.vehicle.VehicleCreateRequest;
+import dev.sondank.projectbackend.dto.vehicle.VehicleResponse;
+import dev.sondank.projectbackend.dto.vehicle.VehicleUpdateRequest;
 import dev.sondank.projectbackend.service.VehicleService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
@@ -26,48 +26,48 @@ public class VehicleController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<VehicleResponseDTO> getVehicleById(@PathVariable UUID id) {
-        VehicleResponseDTO vehicle = vehicleService.getVehicleById(id);
+    public ResponseEntity<VehicleResponse> getVehicleById(@PathVariable UUID id) {
+        VehicleResponse vehicle = vehicleService.getVehicleById(id);
         return ResponseEntity.ok(vehicle);
     }
 
-    @GetMapping("/by-code")
-    public ResponseEntity<VehicleResponseDTO> getVehicleByCode(@RequestParam String code) {
-        VehicleResponseDTO vehicle = vehicleService.getVehicleByCode(code);
+    @GetMapping(params = "code")
+    public ResponseEntity<VehicleResponse> getVehicleByCode(@RequestParam String code) {
+        VehicleResponse vehicle = vehicleService.getVehicleByCode(code);
         return ResponseEntity.ok(vehicle);
     }
 
-    @GetMapping("/")
-    public ResponseEntity<List<VehicleResponseDTO>> getVehicles() {
-        List<VehicleResponseDTO> vehicles =  vehicleService.getAllVehicles();
+    @GetMapping
+    public ResponseEntity<List<VehicleResponse>> getVehicles() {
+        List<VehicleResponse> vehicles =  vehicleService.getAllVehicles();
         return ResponseEntity.ok(vehicles);
     }
 
     @ApiResponse(responseCode = "201", description = "Created successfully")
-    @PostMapping("/")
-    public ResponseEntity<VehicleResponseDTO> createVehicle(@Valid @RequestBody VehicleCreateRequestDTO request) {
-        VehicleResponseDTO vehicle = vehicleService.createVehicle(request);
+    @PostMapping
+    public ResponseEntity<VehicleResponse> createVehicle(@Valid @RequestBody VehicleCreateRequest request) {
+        VehicleResponse vehicle = vehicleService.createVehicle(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(vehicle);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteVehicle(@PathVariable UUID id) {
+    public ResponseEntity<Void> deleteVehicleById(@PathVariable UUID id) {
         vehicleService.deleteVehicleById(id);
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/by-code")
+    @DeleteMapping(params = "code")
     public ResponseEntity<Void> deleteVehicleByCode(@RequestParam String code) {
         vehicleService.deleteVehicleByCode(code);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<VehicleResponseDTO> updateVehicle(
+    public ResponseEntity<VehicleResponse> updateVehicle(
             @PathVariable UUID id,
-            @Valid @RequestBody VehicleUpdateRequestDTO request
+            @Valid @RequestBody VehicleUpdateRequest request
     ) {
-        VehicleResponseDTO vehicle = vehicleService.updateVehicleById(id, request);
+        VehicleResponse vehicle = vehicleService.updateVehicleById(id, request);
         return ResponseEntity.ok(vehicle);
     }
 

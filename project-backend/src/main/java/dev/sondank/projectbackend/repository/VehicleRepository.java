@@ -14,5 +14,4 @@ public interface VehicleRepository extends JpaRepository<Vehicle, UUID> {
 
     Optional<Vehicle> findByCode(String code);
 
-    void deleteByCode(String code);
 }

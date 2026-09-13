@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "Dữ liệu yêu cầu tạo mới phương tiện")
-public record VehicleCreateRequestDTO(
+public record VehicleCreateRequest(
         @Schema(description = "Mã định danh phương tiện (duy nhất)", example = "SE1")
         @NotBlank(message = "Vehicle code must not be blank")
         @Size(max = 50, message = "Vehicle code must not exceed 50 characters")
@@ -21,7 +21,7 @@ public record VehicleCreateRequestDTO(
         String name,
 
         @Schema(description = "Loại phương tiện", example = "TRAIN")
-        @NotNull(message = "Vehicle type is required (TRAIN or BUS)")
+        @NotNull(message = "Vehicle type is required (TRAIN or BUS)") //NOT null chat hon
         VehicleType vehicleType,
 
         @Schema(description = "Đơn vị vận hành / Nhà xe", example = "Tổng công ty Đường sắt VN")
@@ -33,7 +33,7 @@ public record VehicleCreateRequestDTO(
         VehicleStatus status
 ) {
 
-    public VehicleCreateRequestDTO {
+    public VehicleCreateRequest {
         if (code != null) {
             code = code.trim().toUpperCase();
         }
