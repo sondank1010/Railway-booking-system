@@ -11,6 +11,7 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface VehicleMapper {
 
+    @Mapping(target = "sections", ignore = true)
     VehicleResponse toVehicleResponseDTO(Vehicle vehicle);
 
     List<VehicleResponse> toVehicleResponseDTOs(List<Vehicle> vehicles);

@@ -1,13 +1,17 @@
 package dev.sondank.projectbackend.service;
 
-import dev.sondank.projectbackend.dto.vehicle.VehicleCreateRequest;
-import dev.sondank.projectbackend.dto.vehicle.VehicleResponse;
-import dev.sondank.projectbackend.dto.vehicle.VehicleUpdateRequest;
+import dev.sondank.projectbackend.dto.vehicle.*;
+import dev.sondank.projectbackend.dto.vehiclesection.VehicleSectionResponse;
 import dev.sondank.projectbackend.mapper.VehicleMapper;
+import dev.sondank.projectbackend.mapper.VehicleSectionMapper;
 import dev.sondank.projectbackend.model.Vehicle;
+import dev.sondank.projectbackend.model.VehicleSection;
 import dev.sondank.projectbackend.repository.VehicleRepository;
+import dev.sondank.projectbackend.repository.VehicleSectionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,10 +28,21 @@ public class VehicleService {
 
     private final VehicleMapper vehicleMapper;
 
+    private final VehicleSectionRepository vehicleSectionRepository;
+
+    private final VehicleSectionMapper vehicleSectionMapper;
+
     @Autowired
-    public VehicleService(VehicleRepository vehicleRepository,  VehicleMapper vehicleMapper) {
+    public VehicleService(
+            VehicleRepository vehicleRepository,
+            VehicleMapper vehicleMapper,
+            VehicleSectionRepository vehicleSectionRepository,
+            VehicleSectionMapper vehicleSectionMapper
+    ) {
         this.vehicleRepository = vehicleRepository;
         this.vehicleMapper = vehicleMapper;
+        this.vehicleSectionRepository = vehicleSectionRepository;
+        this.vehicleSectionMapper = vehicleSectionMapper;
     }
 
     public VehicleResponse getVehicleById(UUID id)  {
@@ -45,6 +60,19 @@ public class VehicleService {
         Vehicle vehicle = vehicleRepository.findByCode(code)
                 .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
         return (vehicleMapper.toVehicleResponseDTO(vehicle));
+    }
+
+    public SectionsResponse getVehicleSections(UUID vehicleId, Pageable pageable) {
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
+
+        Page<VehicleSectionResponse> sections = vehicleSectionRepository.findByVehicle_Id(vehicleId, pageable)
+                .map(vehicleSectionMapper::toVehicleSectionResponseDTO); // method reference thay cho lambda
+
+        return new SectionsResponse(
+                vehicleMapper.toVehicleResponseDTO(vehicle),
+                sections
+        );
     }
 
     @Transactional
@@ -121,6 +149,48 @@ public class VehicleService {
 
         Vehicle savedVehicle = vehicleRepository.save(vehicle);
         return vehicleMapper.toVehicleResponseDTO(savedVehicle);
+    }
+
+
+    @Transactional
+    public VehicleSectionResponse createVehicleSection(UUID vehicleId, SectionCreateRequest request) {
+
+        // 1. Check valid vehicle uuid that
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "The vehicle that contains this section does not exist"
+                ));
+
+        // 2. Check overlapping díplayOrder
+        boolean existed = vehicleSectionRepository.existsByVehicle_IdAndDisplayOrder(
+                vehicleId,
+                request.displayOrder()
+        );
+
+        if (existed) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This section position (display order) on this vehicle is already taken."
+            );
+        }
+
+        // 3. MAP DTO va gan vehicle
+        VehicleSection vehicleSection = vehicleSectionMapper.toVehicleSection(request);
+        vehicleSection.setVehicle(vehicle);
+
+        // 4. Save and flush , process race condition, neu ca a va b cung create 1 display order cung 1 luc
+        // deu vuot qua if condition, unique constraint o trong vehicleSection
+        try {
+            VehicleSection saved = vehicleSectionRepository.save(vehicleSection);
+            vehicleSectionRepository.flush(); // Bắt buộc flush để đẩy SQL INSERT xuống DB kiểm tra constraint ngay
+            return vehicleSectionMapper.toVehicleSectionResponseDTO(saved);
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Conflict occurred: Vehicle section with this display order or code already exists."
+            );
+        }
     }
 
 }

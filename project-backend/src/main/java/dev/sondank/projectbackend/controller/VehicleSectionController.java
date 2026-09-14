@@ -1,13 +1,10 @@
 package dev.sondank.projectbackend.controller;
 
-import dev.sondank.projectbackend.dto.vehiclesection.VehicleSectionCreateRequest;
 import dev.sondank.projectbackend.dto.vehiclesection.VehicleSectionResponse;
 import dev.sondank.projectbackend.dto.vehiclesection.VehicleSectionUpdateRequest;
 import dev.sondank.projectbackend.service.VehicleSectionService;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,12 +40,5 @@ public class VehicleSectionController {
 
         VehicleSectionResponse vehicleSection  = vehicleSectionService.updateVehicleSectionById(id, request);
         return ResponseEntity.ok(vehicleSection);
-    }
-
-    @ApiResponse(responseCode ="201", description = "Created successfully")
-    @PostMapping
-    public ResponseEntity<VehicleSectionResponse> createVehicleSection(@Valid @RequestBody VehicleSectionCreateRequest request) {
-        VehicleSectionResponse vehicleSection = vehicleSectionService.createVehicleSection(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(vehicleSection);
     }
 }

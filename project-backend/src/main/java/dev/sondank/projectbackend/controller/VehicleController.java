@@ -1,12 +1,12 @@
 package dev.sondank.projectbackend.controller;
 
-import dev.sondank.projectbackend.dto.vehicle.VehicleCreateRequest;
-import dev.sondank.projectbackend.dto.vehicle.VehicleResponse;
-import dev.sondank.projectbackend.dto.vehicle.VehicleUpdateRequest;
+import dev.sondank.projectbackend.dto.vehicle.*;
+import dev.sondank.projectbackend.dto.vehiclesection.VehicleSectionResponse;
 import dev.sondank.projectbackend.service.VehicleService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +35,15 @@ public class VehicleController {
     public ResponseEntity<VehicleResponse> getVehicleByCode(@RequestParam String code) {
         VehicleResponse vehicle = vehicleService.getVehicleByCode(code);
         return ResponseEntity.ok(vehicle);
+    }
+
+    @GetMapping("/{vehicleId}/sections")
+    public ResponseEntity<SectionsResponse> getVehicleSections(
+            @PathVariable UUID vehicleId,
+            Pageable pageable
+    ) {
+        SectionsResponse response = vehicleService.getVehicleSections(vehicleId, pageable);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping
@@ -69,6 +78,16 @@ public class VehicleController {
     ) {
         VehicleResponse vehicle = vehicleService.updateVehicleById(id, request);
         return ResponseEntity.ok(vehicle);
+    }
+
+    @ApiResponse(responseCode ="201", description = "Created successfully")
+    @PostMapping("/{vehicleId}/sections")
+    public ResponseEntity<VehicleSectionResponse> createVehicleSection(
+            @PathVariable UUID vehicleId,
+            @Valid @RequestBody SectionCreateRequest request
+    ) {
+        VehicleSectionResponse vehicleSection = vehicleService.createVehicleSection(vehicleId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(vehicleSection);
     }
 
 }
