@@ -2,10 +2,13 @@ package dev.sondank.projectbackend.controller;
 
 import dev.sondank.projectbackend.dto.vehicle.*;
 import dev.sondank.projectbackend.dto.vehiclesection.VehicleSectionResponse;
+import dev.sondank.projectbackend.model.enums.VehicleStatus;
+import dev.sondank.projectbackend.model.enums.VehicleType;
 import dev.sondank.projectbackend.service.VehicleService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -47,8 +50,15 @@ public class VehicleController {
     }
 
     @GetMapping
-    public ResponseEntity<List<VehicleResponse>> getVehicles() {
-        List<VehicleResponse> vehicles =  vehicleService.getAllVehicles();
+    public ResponseEntity<Page<VehicleResponse>> getVehicles(
+            @RequestParam(required = false) VehicleStatus status,
+            @RequestParam(required = false) VehicleType vehicleType,
+            @RequestParam(required = false) String keyword,
+            Pageable pageable
+    ) {
+        Page<VehicleResponse> vehicles =
+                vehicleService.getAllVehicles(status, vehicleType, keyword, pageable);
+
         return ResponseEntity.ok(vehicles);
     }
 

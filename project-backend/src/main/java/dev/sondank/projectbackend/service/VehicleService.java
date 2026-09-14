@@ -6,6 +6,8 @@ import dev.sondank.projectbackend.mapper.VehicleMapper;
 import dev.sondank.projectbackend.mapper.VehicleSectionMapper;
 import dev.sondank.projectbackend.model.Vehicle;
 import dev.sondank.projectbackend.model.VehicleSection;
+import dev.sondank.projectbackend.model.enums.VehicleStatus;
+import dev.sondank.projectbackend.model.enums.VehicleType;
 import dev.sondank.projectbackend.repository.VehicleRepository;
 import dev.sondank.projectbackend.repository.VehicleSectionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -51,9 +52,28 @@ public class VehicleService {
         return (vehicleMapper.toVehicleResponseDTO(vehicle));
     }
 
-    public List<VehicleResponse> getAllVehicles() {
-        List<Vehicle> vehicles = vehicleRepository.findAll();
-        return vehicleMapper.toVehicleResponseDTOs(vehicles);
+    public Page<VehicleResponse> getAllVehicles(
+            VehicleStatus status,
+            VehicleType vehicleType,
+            String keyword,
+            Pageable pageable
+    ) {
+        Page<Vehicle> vehicles = vehicleRepository.searchVehicles(
+                status,
+                vehicleType,
+                normalizeKeyword(keyword),
+                pageable
+        );
+
+        return vehicles.map(vehicleMapper::toVehicleResponseDTO);
+    }
+
+    private String normalizeKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
+
+        return keyword.trim().toLowerCase();
     }
 
     public VehicleResponse getVehicleByCode(String code) {
@@ -62,6 +82,8 @@ public class VehicleService {
         return (vehicleMapper.toVehicleResponseDTO(vehicle));
     }
 
+
+    //pagable vi co nhieu section
     public SectionsResponse getVehicleSections(UUID vehicleId, Pageable pageable) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
