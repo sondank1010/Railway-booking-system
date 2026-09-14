@@ -67,7 +67,7 @@ public class VehicleService {
                 pageable
         );
 
-        return vehicles.map(vehicleMapper::toVehicleResponseDTO);
+        return vehicles.map(vehicleMapper::toVehicleResponseDTO); //Page cua JPA da có map san nên khong cần stream roi moi map
     }
 
     private String normalizeKeyword(String keyword) {
