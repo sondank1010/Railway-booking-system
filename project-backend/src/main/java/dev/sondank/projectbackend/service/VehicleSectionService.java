@@ -27,6 +27,7 @@ public class VehicleSectionService {
     }
 
 
+    @Transactional(readOnly = true)
     public VehicleSectionResponse getVehicleSectionById(UUID id){
         VehicleSection vehicleSection = vehicleSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle section not found"));

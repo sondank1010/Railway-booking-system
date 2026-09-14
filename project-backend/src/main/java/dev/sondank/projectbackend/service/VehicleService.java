@@ -46,12 +46,14 @@ public class VehicleService {
         this.vehicleSectionMapper = vehicleSectionMapper;
     }
 
+    @Transactional(readOnly = true)
     public VehicleResponse getVehicleById(UUID id)  {
         Vehicle vehicle = vehicleRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
         return (vehicleMapper.toVehicleResponseDTO(vehicle));
     }
 
+    @Transactional(readOnly = true)
     public Page<VehicleResponse> getAllVehicles(
             VehicleStatus status,
             VehicleType vehicleType,
@@ -76,6 +78,7 @@ public class VehicleService {
         return keyword.trim().toLowerCase();
     }
 
+    @Transactional(readOnly = true)
     public VehicleResponse getVehicleByCode(String code) {
         Vehicle vehicle = vehicleRepository.findByCode(code)
                 .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
@@ -84,6 +87,7 @@ public class VehicleService {
 
 
     //pagable vi co nhieu section
+    @Transactional(readOnly = true)
     public SectionsResponse getVehicleSections(UUID vehicleId, Pageable pageable) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
