@@ -3,6 +3,7 @@ import dev.sondank.projectbackend.dto.error.ApiErrorResponse;
 import dev.sondank.projectbackend.dto.error.FieldViolation;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -35,26 +36,22 @@ public class GlobalExceptionHandler  {
               violations);
    }
 
-   //2. Xu li cho ResponseStatus
+   //2. Xu li cho ResponseStatus, dung response entity vi code va message con tuy vao truong hop
    @ExceptionHandler(ResponseStatusException.class)
    public ResponseEntity<ApiErrorResponse> handleResponse(ResponseStatusException ex, HttpServletRequest request) {
-      String message;
-       if (ex.getStatusCode().is5xxServerError()) {
-           message = "An unexpected error occurred";
-       } else {
-           message = ex.getReason();
-       }
+      String message = ex.getStatusCode().is5xxServerError() ? "An unexpected error occurred" : ex.getReason();
 
       if (message == null || message.isBlank()) {
          message = "Request could not be processed";
       }
 
+
        ApiErrorResponse body = new ApiErrorResponse(
                ex.getStatusCode().value(),
-               ex.getStatusCode().toString(),
+               errorCodeOf(ex.getStatusCode()),
                message,
                request.getRequestURI(),
-               List.of()
+               List.of() //Chuoi rong vi ko co violation
        );
 
       return ResponseEntity.status(ex.getStatusCode()).headers(ex.getHeaders()).body(body);
@@ -63,10 +60,11 @@ public class GlobalExceptionHandler  {
    //3.Xu li Unexpected
    @ExceptionHandler(Exception.class)
    public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
-       log.error("Unhandled error at {} {}", request.getMethod(), request.getRequestURI(), ex);
+       //log nay truyen vao console, con o ngoai client chi biet loi la 500, khong biet chi tiet loi la gi
+       log.error("Unhandled error at {} {}", request.getMethod(), request.getRequestURI(), ex); //phai co exception truyen vao mac du se an chi tiet cua no di
 
        ApiErrorResponse body = new ApiErrorResponse(
-               500,
+               HttpStatus.INTERNAL_SERVER_ERROR.value(),
                "INTERNAL_ERROR",
                "An unexpected error occurred",
                request.getRequestURI(),
@@ -77,4 +75,9 @@ public class GlobalExceptionHandler  {
                .status(HttpStatus.INTERNAL_SERVER_ERROR)
                .body(body);
    }
+
+    private String errorCodeOf(HttpStatusCode statusCode) {
+        HttpStatus status = HttpStatus.resolve(statusCode.value());
+        return status != null ? status.name() : "HTTP_" + statusCode.value();
+    }
 }
