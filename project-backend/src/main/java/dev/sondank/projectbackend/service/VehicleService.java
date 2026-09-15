@@ -13,17 +13,39 @@ import dev.sondank.projectbackend.repository.VehicleSectionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class VehicleService {
+
+    private static final Set<String> VEHICLE_SORT_FIELDS = Set.of(
+            "id",
+            "code",
+            "name",
+            "vehicleType",
+            "operator",
+            "status",
+            "createdAt",
+            "updatedAt"
+    );
+
+    private static final Set<String> VEHICLE_SECTION_SORT_FIELDS = Set.of(
+            "id",
+            "code",
+            "name",
+            "sectionType",
+            "displayOrder"
+    );
 
     private final VehicleRepository vehicleRepository;
 
@@ -60,12 +82,17 @@ public class VehicleService {
             String keyword,
             Pageable pageable
     ) {
-        Page<Vehicle> vehicles = vehicleRepository.searchVehicles(
-                status,
-                vehicleType,
-                normalizeKeyword(keyword),
-                pageable
-        );
+        String normalizedKeyword = normalizeKeyword(keyword);
+        Pageable validatedPageable = validateSort(pageable, VEHICLE_SORT_FIELDS);
+
+        Page<Vehicle> vehicles = normalizedKeyword == null
+                ? vehicleRepository.searchVehicles(status, vehicleType, validatedPageable)
+                : vehicleRepository.searchVehiclesByKeyword(
+                        status,
+                        vehicleType,
+                        normalizedKeyword,
+                        validatedPageable
+                );
 
         return vehicles.map(vehicleMapper::toVehicleResponseDTO); //Page cua JPA da có map san nên khong cần stream roi moi map
     }
@@ -78,21 +105,16 @@ public class VehicleService {
         return keyword.trim().toLowerCase();
     }
 
-    @Transactional(readOnly = true)
-    public VehicleResponse getVehicleByCode(String code) {
-        Vehicle vehicle = vehicleRepository.findByCode(code)
-                .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
-        return (vehicleMapper.toVehicleResponseDTO(vehicle));
-    }
-
-
     //pagable vi co nhieu section
     @Transactional(readOnly = true)
     public SectionsResponse getVehicleSections(UUID vehicleId, Pageable pageable) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
 
-        Page<VehicleSectionResponse> sections = vehicleSectionRepository.findByVehicle_Id(vehicleId, pageable)
+        Page<VehicleSectionResponse> sections = vehicleSectionRepository.findByVehicle_Id(
+                        vehicleId,
+                        validateSort(pageable, VEHICLE_SECTION_SORT_FIELDS)
+                )
                 .map(vehicleSectionMapper::toVehicleSectionResponseDTO); // method reference thay cho lambda
 
         return new SectionsResponse(
@@ -188,7 +210,7 @@ public class VehicleService {
                         "The vehicle that contains this section does not exist"
                 ));
 
-        // 2. Check overlapping díplayOrder
+        // 2. Check overlapping displayOrder
         boolean existed = vehicleSectionRepository.existsByVehicle_IdAndDisplayOrder(
                 vehicleId,
                 request.displayOrder()
@@ -217,6 +239,26 @@ public class VehicleService {
                     "Conflict occurred: Vehicle section with this display order or code already exists."
             );
         }
+    }
+
+    private Pageable validateSort(Pageable pageable, Set<String> allowedFields) {
+        if (pageable.isUnpaged() || pageable.getSort().isUnsorted()) {
+            return pageable;
+        }
+
+        for (Sort.Order order : pageable.getSort()) {
+            if (!allowedFields.contains(order.getProperty())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid sort field '%s'. Allowed values: %s".formatted(
+                                order.getProperty(),
+                                String.join(", ", allowedFields)
+                        )
+                );
+            }
+        }
+
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort());
     }
 
 }

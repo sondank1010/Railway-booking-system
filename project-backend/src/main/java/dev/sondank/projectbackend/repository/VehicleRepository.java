@@ -23,16 +23,27 @@ public interface VehicleRepository extends JpaRepository<Vehicle, UUID> {
     @Query("""
     select v
     from Vehicle v
-    where (:status is null or v.status = :status)
-      and (:vehicleType is null or v.vehicleType = :vehicleType)
+    where (cast(:status as String) is null or v.status = :status)
+      and (cast(:vehicleType as String) is null or v.vehicleType = :vehicleType)
+""")
+    Page<Vehicle> searchVehicles(
+            @Param("status") VehicleStatus status,
+            @Param("vehicleType") VehicleType vehicleType,
+            Pageable pageable
+    );
+
+    @Query("""
+    select v
+    from Vehicle v
+    where (cast(:status as String) is null or v.status = :status)
+      and (cast(:vehicleType as String) is null or v.vehicleType = :vehicleType)
       and (
-          :keyword is null
-          or lower(v.code) like concat('%', :keyword, '%')
+          lower(v.code) like concat('%', :keyword, '%')
           or lower(v.name) like concat('%', :keyword, '%')
           or lower(v.operator) like concat('%', :keyword, '%')
       )
 """)
-    Page<Vehicle> searchVehicles(
+    Page<Vehicle> searchVehiclesByKeyword(
             @Param("status") VehicleStatus status,
             @Param("vehicleType") VehicleType vehicleType,
             @Param("keyword") String keyword,
