@@ -80,16 +80,18 @@ public class VehicleService {
             VehicleStatus status,
             VehicleType vehicleType,
             String keyword,
+            String code,
             Pageable pageable
     ) {
         String normalizedKeyword = normalizeKeyword(keyword);
         Pageable validatedPageable = validateSort(pageable, VEHICLE_SORT_FIELDS);
 
         Page<Vehicle> vehicles = normalizedKeyword == null
-                ? vehicleRepository.searchVehicles(status, vehicleType, validatedPageable)
+                ? vehicleRepository.searchVehicles(status, vehicleType, code, validatedPageable)
                 : vehicleRepository.searchVehiclesByKeyword(
                         status,
                         vehicleType,
+                        code,
                         normalizedKeyword,
                         validatedPageable
                 );

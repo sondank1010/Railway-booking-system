@@ -52,11 +52,12 @@ public class VehicleController {
     public ResponseEntity<Page<VehicleResponse>> getVehicles(
             @RequestParam(required = false) VehicleStatus status,
             @RequestParam(required = false) VehicleType vehicleType,
+            @RequestParam(required = false) String code,
             @RequestParam(required = false) String keyword,
             @ParameterObject @PageableDefault(size = 20, sort = "code") Pageable pageable
     ) {
         Page<VehicleResponse> vehicles =
-                vehicleService.getAllVehicles(status, vehicleType, keyword, pageable);
+                vehicleService.getAllVehicles(status, vehicleType, keyword, code, pageable);
 
         return ResponseEntity.ok(vehicles);
     }
