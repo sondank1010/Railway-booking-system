@@ -13,6 +13,5 @@ public record VehicleSectionResponse(
     VehicleSectionType sectionType,
     int displayOrder
 
-
 ) {
 }

@@ -221,7 +221,7 @@ public class VehicleService {
         if (existed) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "This section position (display order) on this vehicle is already taken."
+                    "This section position (display order) on this vehicle is already created."
             );
         }
 
