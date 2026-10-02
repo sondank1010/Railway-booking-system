@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,9 +35,9 @@ public class Station {
 
   private String address;
   private String city;
-  private boolean isActive;
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Boolean isActive;
+  private Instant createdAt;
+  private Instant updatedAt;
 
   @OneToMany(mappedBy = "station", fetch = FetchType.LAZY)
   private List<RouteStop> routeStops = new ArrayList<>();

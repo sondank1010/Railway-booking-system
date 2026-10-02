@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,10 +38,10 @@ public class Booking {
   @Column(name = "total_amount", precision = 12, scale = 2)
   private BigDecimal totalAmount;
 
-  private java.sql.Timestamp expiresAt;
-  private java.sql.Timestamp confirmedAt;
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Instant expiresAt;
+  private Instant confirmedAt;
+  private Instant createdAt;
+  private Instant updatedAt;
 
   @OneToMany(mappedBy = "booking", fetch = FetchType.LAZY)
   private List<BookingPassenger> passengers = new ArrayList<>();

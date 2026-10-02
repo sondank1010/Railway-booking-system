@@ -33,8 +33,8 @@ public class SeatTemplate {
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private SeatType seatType;
-  private int rowNumber;
-  private int columnNumber;
+  private Integer rowNumber;
+  private Integer columnNumber;
   private boolean isActive;
 
 

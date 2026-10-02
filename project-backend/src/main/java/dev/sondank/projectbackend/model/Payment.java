@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -37,9 +38,9 @@ public class Payment {
   private PaymentStatus status;
 
   private String failureReason;
-  private java.sql.Timestamp paidAt;
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Instant paidAt;
+  private Instant createdAt;
+  private Instant updatedAt;
 
 
 

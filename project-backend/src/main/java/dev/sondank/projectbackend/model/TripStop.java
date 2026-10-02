@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -30,8 +31,8 @@ public class TripStop {
 
   private int stopSequence;
 
-  private java.sql.Timestamp arriveAt;
-  private java.sql.Timestamp departureAt;
+  private Instant arriveAt;
+  private Instant departureAt;
 
   @OneToMany(mappedBy = "originStop", fetch = FetchType.LAZY)
   private java.util.List<TripFare> originFares = new java.util.ArrayList<>();

@@ -2,15 +2,15 @@
 
 ## Phase 0 — Foundation
 
-- [ ] Initialize Spring Boot project
+- [x] Initialize Spring Boot project
 - [x] Configure PostgreSQL
-- [ ] Configure Maven
-- [ ] Establish package structure
-- [ ] Configure environment variables
-- [ ] Configure HikariCP through Spring Boot datasource
-- [ ] Add validation
-- [ ] Add centralized exception handling
-- [ ] Establish API response/error conventions
+- [x] Configure Maven
+- [x] Establish package structure
+- [x] Configure environment variables
+- [x] Configure HikariCP through Spring Boot datasource
+- [x] Add validation
+- [x] Add centralized exception handling
+- [x] Establish API response/error conventions
 
 ## Phase 1 — Database/domain design
 
@@ -30,28 +30,29 @@
 Implement CRUD for core resources.
 
 For each resource:
-- [ ] Create
-- [ ] Read
-- [ ] Update
-- [ ] Delete/soft delete where appropriate
-- [ ] DTOs
-- [ ] Validation
-- [ ] Exception handling
-- [ ] Pagination where appropriate
-- [ ] Sorting
-- [ ] Filtering
 
-## Phase 3 — Advanced CRUD
+- [x] Create
+- [x] Read
+- [x] Update
+- [x] Delete/soft delete where appropriate
+- [x] DTOs
+- [x] Validation
+- [x] Exception handling
+- [ ] ~~Pagination where appropriate~~
+- [ ] ~~Sorting~~
+- [ ] ~~Filtering~~
 
-- [ ] Multi-condition filtering
-- [ ] Date-range filtering
-- [ ] Dynamic Specifications
-- [ ] DTO projections
-- [ ] Aggregate queries
-- [ ] Bulk operations where useful
-- [ ] Search optimization
-- [ ] Soft-delete strategy where required
-- [ ] Audit fields
+## ~~Phase 3 — Advanced CRUD~~
+
+- [x] ~~Multi-condition filtering~~
+- [x] ~~Date-range filtering~~
+- [ ] ~~Dynamic Specifications~~
+- [x] ~~DTO projections~~
+- [ ] ~~Aggregate queries~~
+- [ ] ~~Bulk operations where useful~~
+- [ ] ~~Search optimization~~
+- [ ] ~~Soft-delete strategy where required~~
+- [ ] ~~Audit fields~~
 
 ## Phase 4 — Booking workflow
 
@@ -72,6 +73,7 @@ For each resource:
 Do not start by adding locks.
 
 For each critical invariant:
+
 - [ ] Describe the race condition
 - [ ] Determine whether a DB constraint can solve it
 - [ ] Determine whether atomic SQL is sufficient
@@ -85,6 +87,7 @@ For each critical invariant:
 Choose patterns based on actual complexity.
 
 Possible targets:
+
 - [ ] Strategy
 - [ ] Factory
 - [ ] State
@@ -94,6 +97,7 @@ Possible targets:
 - [ ] Observer/event
 
 For each pattern document:
+
 - problem
 - naive implementation
 - why it becomes difficult
@@ -103,6 +107,7 @@ For each pattern document:
 ## Phase 7 — Performance baseline
 
 Before optimization:
+
 - [ ] Choose representative endpoints
 - [ ] Generate realistic test data
 - [ ] Run baseline load test
@@ -130,6 +135,7 @@ Before optimization:
 Only implement after identifying a real bottleneck/use case.
 
 Possible:
+
 - [ ] Cache popular trip searches
 - [ ] Cache route/schedule data
 - [ ] Rate limiting
@@ -151,11 +157,13 @@ Possible:
 Choose one solution.
 
 Possible:
+
 - [ ] Spring Security + JWT
 - [ ] Keycloak
 - [ ] Another appropriate identity provider
 
 Implement:
+
 - [ ] Authentication
 - [ ] Roles
 - [ ] Authorization

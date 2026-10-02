@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -59,9 +60,9 @@ public class Ticket {
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)
   private TicketStatus status;
 
-  private java.sql.Timestamp heldUntil;
-  private java.sql.Timestamp createdAt;
-  private java.sql.Timestamp updatedAt;
+  private Instant heldUntil;
+  private Instant createdAt;
+  private Instant updatedAt;
 
 
 

@@ -7,6 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import lombok.*;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +38,7 @@ public class BookingPassenger {
 
   private String phone;
   private String email;
-  private java.sql.Timestamp createdAt;
+  private Instant createdAt;
 
   @OneToMany(mappedBy = "passenger", fetch = FetchType.LAZY)
   private List<Ticket> tickets = new ArrayList<>();
