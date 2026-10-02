@@ -1,5 +1,3 @@
-
-
 CREATE TYPE "station_type" AS ENUM (
 	'RAILWAY',
 	'BUS',

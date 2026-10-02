@@ -33,7 +33,7 @@ public class Route {
   private TransportType transportType;
 
   private String description;
-  private boolean isActive;
+  private Boolean isActive;
   private Instant createdAt;
   private Instant updatedAt;
 

@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -33,8 +34,8 @@ public class Trip {
   @JoinColumn(name = "vehicle_id", nullable = false)
   private Vehicle vehicle;
 
-  private Instant departureAt;
-  private Instant arrivalAt;
+  private OffsetDateTime departureAt;
+  private OffsetDateTime arrivalAt;
 
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)

@@ -35,7 +35,7 @@ public class Station {
 
   private String address;
   private String city;
-  private boolean isActive;
+  private Boolean isActive;
   private Instant createdAt;
   private Instant updatedAt;
 
