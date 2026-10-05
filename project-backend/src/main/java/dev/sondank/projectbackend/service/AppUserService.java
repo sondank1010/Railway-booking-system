@@ -40,6 +40,21 @@ public class AppUserService {
 
     }
 
+
+    @Transactional(readOnly = true)
+    public AppUser requireActiveUser(UUID userId) {
+        AppUser appUser = findUserById(userId);
+
+        if (appUser.getStatus() != AppUserStatus.ACTIVE) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "User is not active"
+            );
+        }
+
+        return appUser;
+    }
+
     @Transactional
     public AppUserResponse createUser(AppUserCreateRequest request) {
         if (appUserRepository.existsByEmail(request.email()) || appUserRepository.existsByExternalSubject(request.externalSubject())) {
