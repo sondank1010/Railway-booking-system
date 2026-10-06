@@ -46,13 +46,16 @@ public record BookingCreateRequest(
         )
         @NotEmpty(message = "At least one passenger is required")
         @Valid
-        List<PassengerRequest> passengers
+        List< @NotNull(message = "Passenger is required")
+        @Valid PassengerRequest> passengers
 
 ) {
 
     public BookingCreateRequest {
         if (passengers != null) {
-            passengers = List.copyOf(passengers);
+            passengers = java.util.Collections.unmodifiableList(
+                    new java.util.ArrayList<>(passengers)
+            );
         }
     }
 
@@ -71,6 +74,7 @@ public record BookingCreateRequest(
         }
 
         List<UUID> seatIds = passengers.stream()
+                .filter(Objects::nonNull)
                 .map(PassengerRequest::tripSeatId)
                 .filter(Objects::nonNull)
                 .toList();

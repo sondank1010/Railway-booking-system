@@ -1,9 +1,0 @@
-package dev.sondank.projectbackend.service;
-
-import dev.sondank.projectbackend.model.Ticket;
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.UUID;
-
-public interface TicketRepository extends JpaRepository<Ticket, UUID> {
-}
