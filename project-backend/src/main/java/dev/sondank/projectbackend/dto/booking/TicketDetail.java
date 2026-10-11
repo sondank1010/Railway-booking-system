@@ -76,7 +76,16 @@ public record TicketDetail(
                 description = "Time when the ticket was last updated",
                 nullable = true
         )
-        Instant updatedAt
+        Instant updatedAt,
+
+        @Schema(
+                description = "Unique ticket code",
+                example = "TK-000001",
+                pattern = "^TK-[0-9]{6,19}$"
+        )
+        String ticketCode
+
+
 
 ) {
 }

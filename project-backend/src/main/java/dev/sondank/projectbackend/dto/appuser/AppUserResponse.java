@@ -1,5 +1,6 @@
 package dev.sondank.projectbackend.dto.appuser;
 
+import dev.sondank.projectbackend.model.enums.AppUserRole;
 import dev.sondank.projectbackend.model.enums.AppUserStatus;
 import java.time.Instant;
 import java.util.UUID;
@@ -15,6 +16,7 @@ public record AppUserResponse(
         String firstName,
         String lastName,
         AppUserStatus status,
+        AppUserRole role,
         Instant createdAt,
         Instant updatedAt)  {
 }

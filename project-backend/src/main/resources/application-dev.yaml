@@ -1,5 +1,6 @@
 server:
   port: 8080
+
 spring:
   datasource:
     url: ${DATABASE_URL}
@@ -10,6 +11,7 @@ spring:
       data-source-properties:
         ssl: true
         sslmode: require
+
   jpa:
     hibernate:
       ddl-auto: validate
@@ -17,6 +19,16 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
+
   flyway:
+    enabled: true
+    locations: classpath:db/migration
+    default-schema: public
+    schemas:
+      - public
     baseline-on-migrate: true
     baseline-version: 0
+
+jobs:
+  booking-expiration:
+    enabled: true

@@ -2,13 +2,12 @@ package dev.sondank.projectbackend.service;
 
 import dev.sondank.projectbackend.dto.booking.BookingCreateRequest;
 import dev.sondank.projectbackend.dto.booking.BookingDetailResponse;
+import dev.sondank.projectbackend.dto.booking.BookingShortResponse;
 import dev.sondank.projectbackend.dto.booking.PassengerRequest;
+import dev.sondank.projectbackend.exception.BookingAccessDeniedException;
 import dev.sondank.projectbackend.mapper.BookingMapper;
 import dev.sondank.projectbackend.model.*;
-import dev.sondank.projectbackend.model.enums.BookingStatus;
-import dev.sondank.projectbackend.model.enums.TicketStatus;
-import dev.sondank.projectbackend.model.enums.TripSeatStatus;
-import dev.sondank.projectbackend.model.enums.TripStatus;
+import dev.sondank.projectbackend.model.enums.*;
 import dev.sondank.projectbackend.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
@@ -34,7 +33,7 @@ public class BookingService {
     private final TripStopRepository tripStopRepository;
     private final TripSeatRepository tripSeatRepository;
     private final TripFareRepository tripFareRepository;
-
+    private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
     private final BookingPassengerRepository bookingPassengerRepository;
     private final TicketRepository ticketRepository;
@@ -457,13 +456,15 @@ public class BookingService {
     }
 
     private String generateBookingCode() {
-        String randomPart = UUID.randomUUID()
-                .toString()
-                .replace("-", "")
-                .substring(0, 28)
-                .toUpperCase(Locale.ROOT);
+        long number = bookingRepository.nextBookingCodeNumber();
 
-        return "BK" + randomPart;
+        return String.format(Locale.ROOT, "BK-%06d", number);
+    }
+
+    private String generateTicketCode() {
+        long number = ticketRepository.nextTicketCodeNumber();
+
+        return String.format(Locale.ROOT, "TK-%06d", number);
     }
 
     private Booking createBookingEntity(
@@ -519,6 +520,8 @@ public class BookingService {
     ) {
         Ticket ticket = new Ticket();
 
+        ticket.setTicketCode(generateTicketCode());
+
         ticket.setBooking(booking);
         ticket.setPassenger(passenger);
 
@@ -542,6 +545,238 @@ public class BookingService {
         return ticket;
     }
 
+    @Transactional(readOnly = true)
+    public List<BookingShortResponse> getMyBookings(UUID actorUserId) {
+        AppUser actor = appUserService.requireActiveUser(actorUserId);
+        return bookingRepository.findShortResponsesByUserId(actor.getId());
+    }
 
+    @Transactional(readOnly = true)
+    public BookingDetailResponse getBookingDetailById(
+            UUID bookingId,
+            UUID actorUserId
+    ) {
+        AppUser actor = appUserService.requireActiveUser(actorUserId);
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Booking not found"
+                ));
+
+        boolean isOwner = booking.getUser().getId().equals(actor.getId());
+        boolean isAdmin = actor.getRole() == AppUserRole.ADMIN;
+
+        if (!isOwner && !isAdmin) {
+            throw new BookingAccessDeniedException();
+        }
+
+        return bookingMapper.toDetailResponse(booking);
+    }
+
+    private Booking requireBookingForUpdate(UUID bookingId) {
+        return bookingRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Booking not found"
+                ));
+    }
+
+    private void requireBookingOwner(Booking booking, UUID actorUserId) {
+        if (!booking.getUser().getId().equals(actorUserId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only the booking owner can cancel this booking"
+            );
+        }
+    }
+
+    private boolean isBookingHoldExpired(Booking booking, Instant now) {
+        if (booking.getExpiresAt() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Pending booking has no expiration time"
+            );
+        }
+
+        //including time of Expiration
+        return !now.isBefore(booking.getExpiresAt());
+    }
+
+    private void requireHeldTickets(Booking booking) {
+        if (booking.getTickets().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Booking has no tickets"
+            );
+        }
+
+        boolean allHeld = booking.getTickets().stream()
+                .allMatch(ticket -> ticket.getStatus() == TicketStatus.HELD);
+
+        if (!allHeld) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Pending booking contains tickets that are not held"
+            );
+        }
+    }
+
+    private void releaseHeldBooking(
+            Booking booking,
+            BookingStatus targetStatus,
+            Instant now
+    ) {
+        requireHeldTickets(booking);
+
+        booking.setStatus(targetStatus);
+        booking.setUpdatedAt(now);
+
+        for (Ticket ticket : booking.getTickets()) {
+            ticket.setStatus(TicketStatus.RELEASED);
+            ticket.setHeldUntil(null);
+            ticket.setUpdatedAt(now);
+        }
+    }
+
+    @Transactional
+    public BookingDetailResponse cancelBooking(
+            UUID bookingId,
+            UUID actorUserId
+    ) {
+        AppUser actor = appUserService.requireActiveUser(actorUserId);
+
+        //Ton tai booking k
+        Booking booking = requireBookingForUpdate(bookingId);
+
+        // Co dung user k
+        requireBookingOwner(booking, actor.getId());
+
+        if (booking.getStatus() == BookingStatus.CANCELLED
+                || booking.getStatus() == BookingStatus.EXPIRED) {
+            return bookingMapper.toDetailResponse(booking);
+        }
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only pending bookings can be cancelled"
+            );
+        }
+
+        boolean hasSuccessfulPayment =
+                paymentRepository.existsByBooking_IdAndStatus(
+                        bookingId,
+                        PaymentStatus.SUCCEEDED
+                );
+
+        if (hasSuccessfulPayment) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Booking already has a successful payment"
+            );
+        }
+
+        // Lấy thời gian sau khi đã lấy được khóa.
+        Instant now = Instant.now();
+
+        BookingStatus targetStatus = isBookingHoldExpired(booking, now)
+                ? BookingStatus.EXPIRED
+                : BookingStatus.CANCELLED;
+
+        releaseHeldBooking(booking, targetStatus, now);
+
+        return bookingMapper.toDetailResponse(booking);
+    }
+
+    @Transactional
+    public BookingDetailResponse confirmBookingAfterPayment(
+            UUID bookingId,
+            UUID paymentId
+    ) {
+        Booking booking = requireBookingForUpdate(bookingId);
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Payment not found"
+                ));
+
+        if (!payment.getBooking().getId().equals(bookingId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Payment does not belong to this booking"
+            );
+        }
+
+        if (payment.getStatus() != PaymentStatus.SUCCEEDED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Payment has not succeeded"
+            );
+        }
+
+        if (payment.getAmount() == null
+                || booking.getTotalAmount() == null
+                || payment.getAmount().compareTo(booking.getTotalAmount()) != 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Payment amount does not match booking total"
+            );
+        }
+
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            return bookingMapper.toDetailResponse(booking);
+        }
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only pending bookings can be confirmed"
+            );
+        }
+
+        Instant now = Instant.now();
+
+        if (isBookingHoldExpired(booking, now)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Booking has expired"
+            );
+        }
+
+        requireHeldTickets(booking);
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setConfirmedAt(now);
+        booking.setUpdatedAt(now);
+
+        for (Ticket ticket : booking.getTickets()) {
+            ticket.setStatus(TicketStatus.CONFIRMED);
+            ticket.setHeldUntil(null);
+            ticket.setUpdatedAt(now);
+        }
+
+        return bookingMapper.toDetailResponse(booking);
+    }
+
+    @Transactional
+    public boolean expireBookingIfDue(UUID bookingId) {
+        Booking booking = requireBookingForUpdate(bookingId);
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            return false;
+        }
+
+        Instant now = Instant.now();
+
+        if (!isBookingHoldExpired(booking, now)) {
+            return false;
+        }
+
+        releaseHeldBooking(booking, BookingStatus.EXPIRED, now);
+
+        return true;
+    }
 
 }

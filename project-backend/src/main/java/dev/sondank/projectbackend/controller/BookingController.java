@@ -2,6 +2,7 @@ package dev.sondank.projectbackend.controller;
 
 import dev.sondank.projectbackend.dto.booking.BookingCreateRequest;
 import dev.sondank.projectbackend.dto.booking.BookingDetailResponse;
+import dev.sondank.projectbackend.dto.booking.BookingShortResponse;
 import dev.sondank.projectbackend.service.BookingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -28,6 +30,34 @@ public class BookingController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<List<BookingShortResponse>> getMyBookings(
+            @RequestHeader("X-User-Id") UUID actorUserId
+    ) {
+        return ResponseEntity.ok(bookingService.getMyBookings(actorUserId));
+    }
+
+    @GetMapping("/{bookingId}")
+    public ResponseEntity<BookingDetailResponse> getBookingDetail(
+            @PathVariable("bookingId") UUID bookingId,
+            @RequestHeader("X-User-Id") UUID actorUserId
+    ) {
+        BookingDetailResponse response =
+                bookingService.getBookingDetailById(bookingId, actorUserId);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{bookingId}/cancel")
+    public ResponseEntity<BookingDetailResponse> cancelBooking(
+            @PathVariable("bookingId") UUID bookingId,
+            @RequestHeader("X-User-Id") UUID actorUserId
+    ) {
+        return ResponseEntity.ok(
+                bookingService.cancelBooking(bookingId, actorUserId)
+        );
     }
 
 }
