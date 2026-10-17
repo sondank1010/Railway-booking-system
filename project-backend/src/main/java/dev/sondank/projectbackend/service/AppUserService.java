@@ -5,6 +5,7 @@ import dev.sondank.projectbackend.dto.appuser.AppUserResponse;
 import dev.sondank.projectbackend.dto.appuser.AppUserUpdateRequest;
 import dev.sondank.projectbackend.mapper.AppUserMapper;
 import dev.sondank.projectbackend.model.AppUser;
+import dev.sondank.projectbackend.model.enums.AppUserRole;
 import dev.sondank.projectbackend.model.enums.AppUserStatus;
 import dev.sondank.projectbackend.repository.AppUserRepository;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,21 @@ public class AppUserService {
 
     }
 
+
+    @Transactional(readOnly = true)
+    public AppUser requireActiveUser(UUID userId) {
+        AppUser appUser = findUserById(userId);
+
+        if (appUser.getStatus() != AppUserStatus.ACTIVE) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "User is not active"
+            );
+        }
+
+        return appUser;
+    }
+
     @Transactional
     public AppUserResponse createUser(AppUserCreateRequest request) {
         if (appUserRepository.existsByEmail(request.email()) || appUserRepository.existsByExternalSubject(request.externalSubject())) {
@@ -48,6 +64,7 @@ public class AppUserService {
 
         Instant now = Instant.now();
         AppUser appUser = appUserMapper.toEntity(request);
+        appUser.setRole(AppUserRole.USER);
         appUser.setCreatedAt(now);
         appUser.setUpdatedAt(now);
         return appUserMapper.toDto(appUserRepository.save(appUser));

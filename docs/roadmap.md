@@ -51,12 +51,12 @@ For each resource:
 - [ ] ~~Aggregate queries~~
 - [ ] ~~Bulk operations where useful~~
 - [ ] ~~Search optimization~~
-- [ ] ~~Soft-delete strategy where required~~
+- [x] Soft-delete strategy where required
 - [ ] ~~Audit fields~~
 
 ## Phase 4 — Booking workflow
 
-- [ ] Search route/trip
+- [x] Search route/trip
 - [ ] Select trip
 - [ ] View available seats
 - [ ] Create temporary reservation if needed

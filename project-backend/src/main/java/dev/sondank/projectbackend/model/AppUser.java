@@ -12,7 +12,7 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
-
+import dev.sondank.projectbackend.model.enums.AppUserRole;
 @Entity
 @Getter
 @Setter
@@ -40,6 +40,10 @@ public class AppUser {
   @Column(nullable = false)
   private Instant createdAt;
   private Instant updatedAt;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "role", nullable = false, length = 20)
+  private AppUserRole role = AppUserRole.USER;
 
   @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
   private List<Booking> bookings = new ArrayList<>();

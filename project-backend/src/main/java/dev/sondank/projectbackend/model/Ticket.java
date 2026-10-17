@@ -49,6 +49,15 @@ public class Ticket {
   @JoinColumn(name = "destination_stop_id", nullable = false)
   private TripStop destinationStop;
 
+  @Column(
+          name = "ticket_code",
+          nullable = false,
+          unique = true,
+          updatable = false,
+          length = 30
+  )
+  private String ticketCode;
+
   private int originSequence;
   private int destinationSequence;
   private String seatLabel;
