@@ -8,6 +8,7 @@ import dev.sondank.projectbackend.model.enums.BookingStatus;
 import dev.sondank.projectbackend.repository.BookingRepository;
 import dev.sondank.projectbackend.service.AppUserService;
 import dev.sondank.projectbackend.service.BookingService;
+import dev.sondank.projectbackend.service.PaymentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,13 +36,13 @@ class MyBookingsTest {
     @Mock private AppUserService appUserService;
     @Mock private BookingRepository bookingRepository;
     @InjectMocks private BookingService bookingService;
-
+    @InjectMocks private PaymentService paymentService;
     private MockMvc mvc;
     private final UUID userId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new BookingController(bookingService))
+        mvc = MockMvcBuilders.standaloneSetup(new BookingController(bookingService, paymentService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

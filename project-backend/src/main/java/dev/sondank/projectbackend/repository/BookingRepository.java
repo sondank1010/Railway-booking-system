@@ -55,6 +55,4 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             nativeQuery = true
     )
     Long nextBookingCodeNumber();
-
-
 }

@@ -776,6 +776,21 @@ public class BookingService {
 
         releaseHeldBooking(booking, BookingStatus.EXPIRED, now);
 
+        //Xoa them ca payment neu co
+        List<Payment> pendingPayments = paymentRepository
+                .findAllPaymentsByBookingId(bookingId)
+                .stream()
+                .filter(payment ->
+                        payment.getStatus() == PaymentStatus.PENDING
+                )
+                .toList();
+
+        for (Payment payment : pendingPayments) {
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setFailureReason("BOOKING_EXPIRED");
+            payment.setUpdatedAt(now);
+        }
+
         return true;
     }
 
