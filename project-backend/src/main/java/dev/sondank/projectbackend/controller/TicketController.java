@@ -28,7 +28,7 @@ public class TicketController {
 
     @GetMapping("/{ticketId}")
     public ResponseEntity<TicketDetail> getTicketDetailById(
-            @PathVariable("ticketId") UUID ticketId,
+            @PathVariable UUID ticketId,
             @RequestHeader("X-User-Id") UUID actorUserId
     ) {
         return ResponseEntity.ok(ticketService.getTicketDetailById(ticketId, actorUserId));
@@ -36,7 +36,7 @@ public class TicketController {
 
     @GetMapping("/by-code/{ticketCode}")
     public ResponseEntity<TicketDetail> getTicketDetailByCode(
-            @PathVariable("ticketCode") String ticketCode,
+            @PathVariable String ticketCode,
             @RequestHeader("X-User-Id") UUID actorUserId
     ) {
         return ResponseEntity.ok(ticketService.getTicketDetailByCode(ticketCode, actorUserId));

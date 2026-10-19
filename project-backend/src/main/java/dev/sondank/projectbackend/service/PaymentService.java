@@ -136,14 +136,14 @@ public class PaymentService {
         payment.setAmount(expectedAmount);
 
         payment.setStatus(PaymentStatus.PENDING);
-        payment.setPaidAt(now);
+        payment.setPaidAt(null);
         payment.setCreatedAt(now);
         payment.setUpdatedAt(now);
         payment.setIdempotencyKey(UUID.randomUUID().toString());
         Payment saved = paymentRepository.save(payment);
 
 
-        bookingService.confirmBookingAfterPayment(bookingId, saved.getId());
+
         return paymentMapper.toPaymentResponse(saved);
     }
 

@@ -1,6 +1,10 @@
 package dev.sondank.projectbackend.service;
 
 import dev.sondank.projectbackend.model.Booking;
+import dev.sondank.projectbackend.model.Payment;
+import dev.sondank.projectbackend.model.enums.PaymentStatus;
+import dev.sondank.projectbackend.repository.PaymentRepository;
+import java.util.List;
 import dev.sondank.projectbackend.model.Ticket;
 import dev.sondank.projectbackend.model.enums.BookingStatus;
 import dev.sondank.projectbackend.model.enums.TicketStatus;
@@ -27,6 +31,9 @@ class BookingExpirationTest {
 
     @Mock
     private BookingRepository bookingRepository;
+
+    @Mock
+    private PaymentRepository paymentRepository;
 
     @InjectMocks
     private BookingService bookingService;
@@ -59,6 +66,23 @@ class BookingExpirationTest {
 
         when(bookingRepository.findByIdForUpdate(booking.getId()))
                 .thenReturn(Optional.of(booking));
+    }
+
+    @Test
+    void expirationFailsPendingPaymentsAndPreservesExistingFailures() {
+        Payment pending = new Payment();
+        pending.setStatus(PaymentStatus.PENDING);
+        Payment failed = new Payment();
+        failed.setStatus(PaymentStatus.FAILED);
+        failed.setFailureReason("CANCELLED_BY_USER");
+        when(paymentRepository.findAllPaymentsByBookingId(booking.getId()))
+                .thenReturn(List.of(pending, failed));
+
+        assertTrue(bookingService.expireBookingIfDue(booking.getId()));
+        assertEquals(PaymentStatus.FAILED, pending.getStatus());
+        assertEquals("BOOKING_EXPIRED", pending.getFailureReason());
+        assertEquals(booking.getUpdatedAt(), pending.getUpdatedAt());
+        assertEquals("CANCELLED_BY_USER", failed.getFailureReason());
     }
 
     @Test

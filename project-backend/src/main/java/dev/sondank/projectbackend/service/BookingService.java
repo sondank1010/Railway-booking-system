@@ -686,6 +686,21 @@ public class BookingService {
 
         releaseHeldBooking(booking, targetStatus, now);
 
+        String failureReason = targetStatus == BookingStatus.EXPIRED
+                ? "BOOKING_EXPIRED"
+                : "BOOKING_CANCELLED";
+
+        List<Payment> payments =
+                paymentRepository.findAllPaymentsByBookingId(bookingId);
+
+        for (Payment payment : payments) {
+            if (payment.getStatus() == PaymentStatus.PENDING) {
+                payment.setStatus(PaymentStatus.FAILED);
+                payment.setFailureReason(failureReason);
+                payment.setUpdatedAt(now);
+            }
+        }
+        
         return bookingMapper.toDetailResponse(booking);
     }
 

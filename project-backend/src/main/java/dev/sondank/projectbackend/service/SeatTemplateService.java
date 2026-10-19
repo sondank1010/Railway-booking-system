@@ -5,6 +5,7 @@ import dev.sondank.projectbackend.dto.seattemplate.SeatTemplateUpdateRequest;
 import dev.sondank.projectbackend.mapper.SeatTemplateMapper;
 import dev.sondank.projectbackend.model.SeatTemplate;
 import dev.sondank.projectbackend.repository.SeatTemplateRepository;
+import dev.sondank.projectbackend.repository.TripSeatRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ public class SeatTemplateService {
 
     private final SeatTemplateRepository seatTemplateRepository;
     private final SeatTemplateMapper seatTemplateMapper;
+    private final TripSeatRepository tripSeatRepository;
 
     @Transactional(readOnly = true)
     public SeatTemplateResponse getSeatTemplateById(UUID id) {
@@ -35,11 +37,23 @@ public class SeatTemplateService {
             UUID id,
             SeatTemplateUpdateRequest request
     ) {
-        SeatTemplate existingSeat = seatTemplateRepository.findById(id)
+        SeatTemplate existingSeat = seatTemplateRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Seat template not found"
                 ));
+
+        if (request.seatClass() != null) {
+            if (request.seatClass().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Seat class must not be blank");
+            }
+            if (!request.seatClass().equals(existingSeat.getSeatClass())
+                    && tripSeatRepository.existsBySeatTemplate_Id(id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Seat class cannot be changed after the template is used by a trip");
+            }
+        }
 
         UUID sectionId = existingSeat.getSection().getId();
 

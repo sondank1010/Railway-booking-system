@@ -45,7 +45,7 @@ public class BookingController {
 
     @GetMapping("/{bookingId}")
     public ResponseEntity<BookingDetailResponse> getBookingDetail(
-            @PathVariable("bookingId") UUID bookingId,
+            @PathVariable UUID bookingId,
             @RequestHeader("X-User-Id") UUID actorUserId
     ) {
         BookingDetailResponse response =
@@ -56,7 +56,7 @@ public class BookingController {
 
     @PostMapping("/{bookingId}/cancel")
     public ResponseEntity<BookingDetailResponse> cancelBooking(
-            @PathVariable("bookingId") UUID bookingId,
+            @PathVariable UUID bookingId,
             @RequestHeader("X-User-Id") UUID actorUserId
     ) {
         return ResponseEntity.ok(
@@ -71,7 +71,7 @@ public class BookingController {
 
     @PostMapping("/{bookingId}/payments")
     public ResponseEntity<PaymentResponse> createPayment(
-            @PathVariable("bookingId") UUID bookingId,
+            @PathVariable UUID bookingId,
             @RequestHeader("X-User-Id") UUID actorUserId,
             @Valid @RequestBody PaymentCreateRequest request
     ) {
