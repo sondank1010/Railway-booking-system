@@ -142,8 +142,6 @@ public class PaymentService {
         payment.setIdempotencyKey(UUID.randomUUID().toString());
         Payment saved = paymentRepository.save(payment);
 
-
-
         return paymentMapper.toPaymentResponse(saved);
     }
 

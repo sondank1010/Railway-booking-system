@@ -21,7 +21,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class AppUserService {
+public class  AppUserService {
     private final AppUserRepository appUserRepository;
     private final AppUserMapper appUserMapper;
 

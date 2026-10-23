@@ -57,16 +57,16 @@ For each resource:
 ## Phase 4 — Booking workflow
 
 - [x] Search route/trip
-- [ ] Select trip
-- [ ] View available seats
+- [x] Select trip
+- [x] View available seats
 - [ ] Create temporary reservation if needed
-- [ ] Create booking
-- [ ] Payment state
-- [ ] Confirm booking
-- [ ] Generate ticket
-- [ ] Cancellation
+- [x] Create booking
+- [x] Payment state
+- [x] Confirm booking
+- [x] Generate ticket
+- [x] Cancellation
 - [ ] Refund state
-- [ ] Booking history
+- [x] Booking history
 
 ## Phase 5 — Concurrency correctness
 
