@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.booking.BookingCreateRequest;
 import dev.sondank.projectbackend.dto.booking.BookingDetailResponse;
 import dev.sondank.projectbackend.dto.booking.BookingShortResponse;
@@ -28,7 +30,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class BookingService {
-    private final AppUserService appUserService;
+    private final CurrentUserService currentUserService;
     private final TripRepository tripRepository;
     private final TripStopRepository tripStopRepository;
     private final TripSeatRepository tripSeatRepository;
@@ -46,13 +48,13 @@ public class BookingService {
 
 
     @Transactional
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public BookingDetailResponse createBooking(
-            UUID actorUserId,
             BookingCreateRequest request
     ) {
         OffsetDateTime now = OffsetDateTime.now();
         Instant createdAt = now.toInstant();
-        AppUser user = appUserService.requireActiveUser(actorUserId);
+        AppUser user = currentUserService.requireActiveUser();
 
         Trip trip = requireBookableTrip(request.tripId(), now);
 
@@ -546,17 +548,18 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
-    public List<BookingShortResponse> getMyBookings(UUID actorUserId) {
-        AppUser actor = appUserService.requireActiveUser(actorUserId);
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public List<BookingShortResponse> getMyBookings() {
+        AppUser actor = currentUserService.requireActiveUser();
         return bookingRepository.findShortResponsesByUserId(actor.getId());
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public BookingDetailResponse getBookingDetailById(
-            UUID bookingId,
-            UUID actorUserId
+            UUID bookingId
     ) {
-        AppUser actor = appUserService.requireActiveUser(actorUserId);
+        AppUser actor = currentUserService.requireActiveUser();
 
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -640,11 +643,11 @@ public class BookingService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public BookingDetailResponse cancelBooking(
-            UUID bookingId,
-            UUID actorUserId
+            UUID bookingId
     ) {
-        AppUser actor = appUserService.requireActiveUser(actorUserId);
+        AppUser actor = currentUserService.requireActiveUser();
 
         //Ton tai booking k
         Booking booking = requireBookingForUpdate(bookingId);

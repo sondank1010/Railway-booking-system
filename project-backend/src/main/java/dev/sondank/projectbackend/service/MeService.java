@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.auth.AuthService;
 import dev.sondank.projectbackend.dto.appuser.MeDTO.*;
 import dev.sondank.projectbackend.dto.appuser.ProfileUpdateRequest;
@@ -29,6 +31,7 @@ public class MeService {
     private final AuthService authService;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("isAuthenticated()")
     public MeResponse getMe(Jwt jwt) {
         String subject = requireSubject(jwt);
 
@@ -47,6 +50,7 @@ public class MeService {
      *
      * Repository mở transaction riêng cho statement INSERT.
      */
+    @PreAuthorize("isAuthenticated()")
     public ProfileCreationResult createProfile(
             Jwt jwt,
             ProfileCreateRequest request
@@ -115,6 +119,7 @@ public class MeService {
     }
 
     @Transactional
+    @PreAuthorize("isAuthenticated()")
     public MeResponse updateProfile(
             Jwt jwt,
             ProfileUpdateRequest request

@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.appuser.AppUserCreateRequest;
 import dev.sondank.projectbackend.dto.appuser.AppUserResponse;
 import dev.sondank.projectbackend.dto.appuser.AppUserUpdateRequest;
@@ -26,6 +28,7 @@ public class  AppUserService {
     private final AppUserMapper appUserMapper;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
     public List<AppUserResponse> getAllUser(String externalSubject, String email, AppUserStatus status ) {
         return appUserRepository.findAll()
                 .stream()
@@ -36,6 +39,7 @@ public class  AppUserService {
                 .toList();
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public AppUserResponse getUserById(UUID id) {
         return appUserMapper.toDto(findUserById(id));
 
@@ -57,6 +61,7 @@ public class  AppUserService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public AppUserResponse createUser(AppUserCreateRequest request) {
         if (appUserRepository.existsByEmail(request.email()) || appUserRepository.existsByExternalSubject(request.externalSubject())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User email already exists");
@@ -71,6 +76,7 @@ public class  AppUserService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public AppUserResponse updateUser(UUID id, AppUserUpdateRequest request) {
         if (!request.hasAnyField()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field must be provided for update");
@@ -107,6 +113,7 @@ public class  AppUserService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteUser(UUID id) {
         AppUser appUser = findUserById(id);
         try {

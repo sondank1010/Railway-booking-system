@@ -1,8 +1,12 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.payment.PaymentCreateRequest;
 import dev.sondank.projectbackend.mapper.PaymentMapper;
 import dev.sondank.projectbackend.model.Booking;
+import dev.sondank.projectbackend.model.AppUser;
+import dev.sondank.projectbackend.model.enums.AppUserRole;
 import dev.sondank.projectbackend.model.Payment;
 import dev.sondank.projectbackend.dto.payment.PaymentResponse;
 import dev.sondank.projectbackend.model.enums.BookingStatus;
@@ -30,27 +34,31 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
     private final PaymentMapper paymentMapper;
-    private final AppUserService appUserService;
+    private final CurrentUserService currentUserService;
     private final BookingService bookingService;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public PaymentResponse findByPaymentId(UUID paymentId) {
+        AppUser actor = currentUserService.requireActiveUser();
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found"));
+        requirePaymentReadAccess(payment.getBooking(), actor);
         return paymentMapper.toPaymentResponse(payment);
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public List<PaymentResponse> findAllPaymentByBookingId(UUID bookingId) {
-        if (!bookingRepository.existsById(bookingId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Booking not found"
-            );
-        }
+        AppUser actor = currentUserService.requireActiveUser();
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Booking not found"
+                ));
+        requirePaymentReadAccess(booking, actor);
 
         List<Payment> payments =
                 paymentRepository.findAllPaymentsByBookingId(bookingId);
@@ -63,13 +71,25 @@ public class PaymentService {
         return responses;
     }
 
+    private void requirePaymentReadAccess(Booking booking, AppUser actor) {
+        boolean isOwner = booking.getUser().getId().equals(actor.getId());
+        boolean isAdmin = actor.getRole() == AppUserRole.ADMIN;
+
+        if (!isOwner && !isAdmin) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only the booking owner or an admin can view payments"
+            );
+        }
+    }
+
     @Transactional
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public PaymentResponse createPayment(
             UUID bookingId,
-            UUID actorUserId,
             PaymentCreateRequest request
     ) {
-        appUserService.requireActiveUser(actorUserId);
+        AppUser actor = currentUserService.requireActiveUser();
 
         Booking booking = bookingRepository.findByIdForUpdate(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -77,7 +97,7 @@ public class PaymentService {
                         "Booking not found"
                 ));
 
-        if (!booking.getUser().getId().equals(actorUserId)) {
+        if (!booking.getUser().getId().equals(actor.getId())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "You do not own this booking"
@@ -165,11 +185,11 @@ public class PaymentService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public PaymentResponse completeMockPayment(
-            UUID paymentId,
-            UUID actorUserId
+            UUID paymentId
     ) {
-        appUserService.requireActiveUser(actorUserId);
+        AppUser actor = currentUserService.requireActiveUser();
 
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -186,7 +206,7 @@ public class PaymentService {
                         "Booking not found"
                 ));
 
-        if (!booking.getUser().getId().equals(actorUserId)) {
+        if (!booking.getUser().getId().equals(actor.getId())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "You do not own this booking"
@@ -267,11 +287,11 @@ public class PaymentService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public PaymentResponse cancelPayment(
-            UUID paymentId,
-            UUID actorUserId
+            UUID paymentId
     ) {
-        appUserService.requireActiveUser(actorUserId);
+        AppUser actor = currentUserService.requireActiveUser();
 
         UUID bookingId = paymentRepository
                 .findBookingIdByPaymentId(paymentId)
@@ -287,7 +307,7 @@ public class PaymentService {
                         "Booking not found"
                 ));
 
-        if (!booking.getUser().getId().equals(actorUserId)) {
+        if (!booking.getUser().getId().equals(actor.getId())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "You do not own this booking"

@@ -1,6 +1,8 @@
 package dev.sondank.projectbackend.service;
 
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.trip.TripResponse;
 import dev.sondank.projectbackend.dto.trip.TripCreateRequest;
 import dev.sondank.projectbackend.dto.trip.TripUpdateRequest;
@@ -47,6 +49,7 @@ public class TripService {
 
     private final TripInitializationService tripInitializationService;
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public TripResponse createTrip(TripCreateRequest request) {
         if (tripRepository.existsByTripCode(request.tripCode())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Trip code already exists");
@@ -105,6 +108,7 @@ public class TripService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public TripResponse updateTrip(UUID tripId, TripUpdateRequest request) {
         if (!request.hasAnyField()) {
             throw new ResponseStatusException(

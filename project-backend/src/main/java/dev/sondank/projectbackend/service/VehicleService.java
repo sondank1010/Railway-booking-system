@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.vehicle.*;
 import dev.sondank.projectbackend.dto.vehiclesection.VehicleSectionResponse;
 import dev.sondank.projectbackend.mapper.VehicleMapper;
@@ -126,6 +128,7 @@ public class VehicleService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteVehicleById(UUID id) {
         Vehicle vehicle = vehicleRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
@@ -140,6 +143,7 @@ public class VehicleService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteVehicleByCode(String code) {
         Vehicle vehicle = vehicleRepository.findByCode(code)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
@@ -153,6 +157,7 @@ public class VehicleService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse createVehicle(VehicleCreateRequest request) {
         if (vehicleRepository.existsByCode(request.code())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Vehicle code already exists");
@@ -168,6 +173,7 @@ public class VehicleService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public VehicleResponse updateVehicleById(UUID id, VehicleUpdateRequest request) {
         Vehicle vehicle = vehicleRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
@@ -203,6 +209,7 @@ public class VehicleService {
 
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public VehicleSectionResponse createVehicleSection(UUID vehicleId, SectionCreateRequest request) {
 
         // 1. Check valid vehicle uuid that

@@ -25,11 +25,10 @@ public class BookingController {
 
     @PostMapping("/create")
     public ResponseEntity<BookingDetailResponse> createBooking(
-            @RequestHeader("X-User-Id") UUID actorUserId,
             @Valid @RequestBody BookingCreateRequest request
     ) {
         BookingDetailResponse response =
-                bookingService.createBooking(actorUserId, request);
+                bookingService.createBooking(request);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -37,30 +36,26 @@ public class BookingController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<List<BookingShortResponse>> getMyBookings(
-            @RequestHeader("X-User-Id") UUID actorUserId
-    ) {
-        return ResponseEntity.ok(bookingService.getMyBookings(actorUserId));
+    public ResponseEntity<List<BookingShortResponse>> getMyBookings() {
+        return ResponseEntity.ok(bookingService.getMyBookings());
     }
 
     @GetMapping("/{bookingId}")
     public ResponseEntity<BookingDetailResponse> getBookingDetail(
-            @PathVariable UUID bookingId,
-            @RequestHeader("X-User-Id") UUID actorUserId
+            @PathVariable UUID bookingId
     ) {
         BookingDetailResponse response =
-                bookingService.getBookingDetailById(bookingId, actorUserId);
+                bookingService.getBookingDetailById(bookingId);
 
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/{bookingId}/cancel")
     public ResponseEntity<BookingDetailResponse> cancelBooking(
-            @PathVariable UUID bookingId,
-            @RequestHeader("X-User-Id") UUID actorUserId
+            @PathVariable UUID bookingId
     ) {
         return ResponseEntity.ok(
-                bookingService.cancelBooking(bookingId, actorUserId)
+                bookingService.cancelBooking(bookingId)
         );
     }
 
@@ -72,11 +67,10 @@ public class BookingController {
     @PostMapping("/{bookingId}/payments")
     public ResponseEntity<PaymentResponse> createPayment(
             @PathVariable UUID bookingId,
-            @RequestHeader("X-User-Id") UUID actorUserId,
             @Valid @RequestBody PaymentCreateRequest request
     ) {
         PaymentResponse response = paymentService.createPayment(
-                bookingId, actorUserId, request
+                bookingId, request
         );
 
         return ResponseEntity

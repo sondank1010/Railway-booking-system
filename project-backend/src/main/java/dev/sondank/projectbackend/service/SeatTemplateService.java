@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.seattemplate.SeatTemplateResponse;
 import dev.sondank.projectbackend.dto.seattemplate.SeatTemplateUpdateRequest;
 import dev.sondank.projectbackend.mapper.SeatTemplateMapper;
@@ -33,6 +35,7 @@ public class SeatTemplateService {
 
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public SeatTemplateResponse updateSeatTemplate(
             UUID id,
             SeatTemplateUpdateRequest request
@@ -109,6 +112,7 @@ public class SeatTemplateService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteSeatTemplate(UUID id) {
         SeatTemplate seat = seatTemplateRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Seat template not found"));

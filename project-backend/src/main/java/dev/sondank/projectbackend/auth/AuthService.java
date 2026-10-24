@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.auth;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.sondank.projectbackend.config.SupabaseProperties;
@@ -67,7 +69,6 @@ public class AuthService {
     }
 
     public MessageResponse register(RegisterRequest request) {
-        System.out.println("Signup project: " + supabaseProperties.url());
         try {
             exchange(
                     HttpMethod.POST,
@@ -80,7 +81,6 @@ public class AuthService {
                     Void.class
             );
         } catch (SupabaseAuthException ex) {
-            System.out.println("Signup error: " + ex.getProviderCode());
             if (!HIDDEN_REGISTER_CODES.contains(ex.getProviderCode())) {
                 throw ex;
             }
@@ -112,6 +112,7 @@ public class AuthService {
         return toTokenResponse(response);
     }
 
+    @PreAuthorize("isAuthenticated()")
     public void logout(String accessToken) {
         exchange(
                 HttpMethod.POST,

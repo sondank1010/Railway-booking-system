@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.booking.TicketDetail;
 import dev.sondank.projectbackend.mapper.BookingMapper;
 import dev.sondank.projectbackend.model.AppUser;
@@ -19,12 +21,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TicketService {
     private final TicketRepository ticketRepository;
-    private final AppUserService appUserService;
+    private final CurrentUserService currentUserService;
     private final BookingMapper bookingMapper;
 
     @Transactional(readOnly = true)
-    public TicketDetail getTicketDetailById(UUID ticketId, UUID actorUserId) {
-        AppUser actor = appUserService.requireActiveUser(actorUserId);
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public TicketDetail getTicketDetailById(UUID ticketId) {
+        AppUser actor = currentUserService.requireActiveUser();
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Ticket not found"
@@ -35,8 +38,9 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public List<TicketDetail> getMyTickets(UUID actorUserId) {
-        AppUser actor = appUserService.requireActiveUser(actorUserId);
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public List<TicketDetail> getMyTickets() {
+        AppUser actor = currentUserService.requireActiveUser();
         return ticketRepository.findAllByBooking_User_IdOrderByCreatedAtDescIdDesc(actor.getId())
                 .stream()
                 .map(bookingMapper::toTicketDetail)
@@ -44,8 +48,9 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public TicketDetail getTicketDetailByCode(String ticketCode, UUID actorUserId) {
-        AppUser actor = appUserService.requireActiveUser(actorUserId);
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public TicketDetail getTicketDetailByCode(String ticketCode) {
+        AppUser actor = currentUserService.requireActiveUser();
         Ticket ticket = ticketRepository.findByTicketCode(ticketCode)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Ticket not found"

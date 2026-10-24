@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.route.*;
 import dev.sondank.projectbackend.mapper.RouteMapper;
 import dev.sondank.projectbackend.model.Route;
@@ -53,6 +55,7 @@ public class RouteService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public RouteDetailResponse createRoute(RouteCreateRequest request) {
         if (routeRepository.existsByCode(request.code())) {
             throw new ResponseStatusException(
@@ -116,6 +119,7 @@ public class RouteService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public RouteResponse updateRoute(UUID routeId, RouteUpdateRequest request) {
         Route route = routeRepository.findById(routeId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -149,6 +153,7 @@ public class RouteService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteRoute(UUID routeId) {
         Route route = routeRepository.findById(routeId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -168,6 +173,7 @@ public class RouteService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public RouteDetailResponse replaceStops(
             UUID routeId,
             RouteStopsReplaceRequest request
