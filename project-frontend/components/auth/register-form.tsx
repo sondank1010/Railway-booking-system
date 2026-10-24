@@ -1,143 +1,92 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { AuthError, authRequest, errorMessage } from '@/lib/auth/client'
+import { useAuth } from './auth-provider'
 import { FormField } from './form-field'
 
-interface Errors {
-  name?: string
-  email?: string
-  phone?: string
-  password?: string
-  confirm?: string
-  terms?: string
-}
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_PATTERN = /^(0|\+84)\d{9}$/
-
 export function RegisterForm() {
-  const [errors, setErrors] = useState<Errors>({})
-  const [agreed, setAgreed] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const router = useRouter()
+  const { session } = useAuth()
+  const [errors, setErrors] = useState<{ email?: string; password?: string; confirm?: string }>({})
+  const [pending, setPending] = useState(false)
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    if (session && session.status !== 'guest') {
+      router.replace(session.status === 'profile-required' ? '/hoan-thien-ho-so' : '/')
+    }
+  }, [session, router])
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
     const data = new FormData(event.currentTarget)
-    const name = String(data.get('name') ?? '').trim()
     const email = String(data.get('email') ?? '').trim()
-    const phone = String(data.get('phone') ?? '').replace(/\s/g, '')
     const password = String(data.get('password') ?? '')
     const confirm = String(data.get('confirm') ?? '')
-
-    const next: Errors = {}
-    if (!name) next.name = 'Vui lòng nhập họ và tên.'
+    const next: typeof errors = {}
     if (!email) next.email = 'Vui lòng nhập email.'
-    else if (!EMAIL_PATTERN.test(email)) next.email = 'Email không hợp lệ.'
-    if (!phone) next.phone = 'Vui lòng nhập số điện thoại.'
-    else if (!PHONE_PATTERN.test(phone)) next.phone = 'Số điện thoại không hợp lệ.'
-    if (password.length < 8) next.password = 'Mật khẩu cần tối thiểu 8 ký tự.'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) next.email = 'Email không hợp lệ.'
+    if (password.length < 8 || password.length > 128) next.password = 'Mật khẩu cần từ 8 đến 128 ký tự.'
     if (confirm !== password) next.confirm = 'Mật khẩu nhập lại không khớp.'
-    if (!agreed) next.terms = 'Bạn cần đồng ý với điều khoản để tiếp tục.'
-
     setErrors(next)
-    setSubmitted(Object.keys(next).length === 0)
+    setMessage(null)
+    if (Object.keys(next).length) return
+    setPending(true)
+    try {
+      await authRequest('register', { email, password })
+      setSubmittedEmail(email)
+    } catch (error) {
+      if (error instanceof AuthError && error.code === 'ACCOUNT_ALREADY_EXISTS') {
+        setErrors({ email: error.message })
+      } else {
+        setMessage(errorMessage(error))
+      }
+    } finally {
+      setPending(false)
+    }
+  }
+
+  if (submittedEmail) {
+    return (
+      <div className="space-y-5">
+        <div role="status" className="space-y-2 rounded-lg bg-primary-soft p-4 text-sm">
+          <p className="font-semibold">Kiểm tra email để tiếp tục đăng ký</p>
+          <p>Vui lòng kiểm tra hộp thư <strong className="break-all">{submittedEmail}</strong> và thư rác để xác nhận email.</p>
+          <p>Sau khi xác nhận, hãy đăng nhập để bổ sung thông tin cá nhân.</p>
+        </div>
+        <Link href="/dang-nhap" className={buttonVariants({ className: 'h-11 w-full' })}>Đến trang đăng nhập</Link>
+        <button type="button" className="text-sm font-medium text-primary hover:underline"
+          onClick={() => setSubmittedEmail(null)}>Nhập lại email đăng ký</button>
+      </div>
+    )
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-      <FormField
-        id="register-name"
-        name="name"
-        label="Họ và tên"
-        placeholder="Nguyễn Văn A"
-        autoComplete="name"
-        error={errors.name}
-      />
-      <div className="grid gap-5 sm:grid-cols-2">
-        <FormField
-          id="register-email"
-          name="email"
-          type="email"
-          label="Email"
-          placeholder="ban@example.com"
-          autoComplete="email"
-          error={errors.email}
-        />
-        <FormField
-          id="register-phone"
-          name="phone"
-          type="tel"
-          label="Số điện thoại"
-          placeholder="0901 234 567"
-          autoComplete="tel"
-          error={errors.phone}
-        />
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <FormField
-          id="register-password"
-          name="password"
-          type="password"
-          label="Mật khẩu"
-          placeholder="Tối thiểu 8 ký tự"
-          autoComplete="new-password"
-          error={errors.password}
-        />
-        <FormField
-          id="register-confirm"
-          name="confirm"
-          type="password"
-          label="Nhập lại mật khẩu"
-          placeholder="Nhập lại mật khẩu"
-          autoComplete="new-password"
-          error={errors.confirm}
-        />
-      </div>
+    <form onSubmit={handleSubmit} noValidate aria-busy={pending} className="flex flex-col gap-5">
+      <FormField id="register-email" name="email" type="email" label="Email"
+        placeholder="ban@example.com" autoComplete="email" required maxLength={255}
+        disabled={pending} error={errors.email} />
+      <FormField id="register-password" name="password" type="password" label="Mật khẩu"
+        placeholder="Từ 8 đến 128 ký tự" autoComplete="new-password" required minLength={8} maxLength={128}
+        disabled={pending} error={errors.password} />
+      <FormField id="register-confirm" name="confirm" type="password" label="Nhập lại mật khẩu"
+        placeholder="Nhập lại mật khẩu" autoComplete="new-password" required maxLength={128}
+        disabled={pending} error={errors.confirm} />
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-start gap-2">
-          <Checkbox
-            id="terms"
-            checked={agreed}
-            onCheckedChange={(value) => setAgreed(Boolean(value))}
-            aria-invalid={Boolean(errors.terms)}
-            className="mt-0.5"
-          />
-          <Label htmlFor="terms" className="leading-snug font-normal">
-            <span>
-              Tôi đồng ý với{' '}
-              <Link href="#" className="font-medium text-primary hover:underline">
-                Điều khoản sử dụng
-              </Link>{' '}
-              và{' '}
-              <Link href="#" className="font-medium text-primary hover:underline">
-                Chính sách bảo mật
-              </Link>
-            </span>
-          </Label>
-        </div>
-        {errors.terms && <p className="text-sm text-destructive">{errors.terms}</p>}
-      </div>
-
-      {submitted && (
-        <p role="status" className="rounded-lg bg-primary-soft px-3 py-2 text-sm text-foreground">
-          Thông tin hợp lệ. Backend xác thực chưa được kết nối nên chưa thể tạo tài khoản.
-        </p>
-      )}
-
-      <Button type="submit" className="h-11 text-base">
-        Tạo tài khoản
+      <p className="text-sm text-muted-foreground">Bạn sẽ bổ sung họ tên và số điện thoại sau khi xác nhận email và đăng nhập.</p>
+      {message && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{message}</p>}
+      <Button type="submit" disabled={pending} className="h-11 text-base">
+        {pending ? 'Đang gửi đăng ký…' : 'Đăng ký'}
       </Button>
-
       <p className="text-center text-sm text-muted-foreground">
         Đã có tài khoản?{' '}
-        <Link href="/dang-nhap" className="font-semibold text-primary hover:underline">
-          Đăng nhập
-        </Link>
+        <Link href="/dang-nhap" className="font-semibold text-primary hover:underline">Đăng nhập</Link>
       </p>
     </form>
   )

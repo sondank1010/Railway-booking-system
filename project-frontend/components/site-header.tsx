@@ -4,7 +4,7 @@ import { Menu, ShoppingCart, TramFront, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { buttonVariants } from '@/components/ui/button'
+import { AccountMenu } from '@/components/auth/account-menu'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -65,18 +65,7 @@ export function SiteHeader() {
             </div>
             <span>Giỏ hàng</span>
           </Link>
-          <Link
-            href="/dang-nhap"
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              'h-9 border-white/30 bg-transparent px-4 text-white hover:bg-white/10 hover:text-white',
-            )}
-          >
-            Đăng nhập
-          </Link>
-          <Link href="/dang-ky" className={cn(buttonVariants(), 'h-9 px-4')}>
-            Đăng ký
-          </Link>
+          <AccountMenu />
         </div>
 
         <button
@@ -121,24 +110,8 @@ export function SiteHeader() {
               </span>
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <Link
-              href="/dang-nhap"
-              onClick={() => setOpen(false)}
-              className={cn(
-                buttonVariants({ variant: 'outline' }),
-                'h-10 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white',
-              )}
-            >
-              Đăng nhập
-            </Link>
-            <Link
-              href="/dang-ky"
-              onClick={() => setOpen(false)}
-              className={cn(buttonVariants(), 'h-10')}
-            >
-              Đăng ký
-            </Link>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <AccountMenu onNavigate={() => setOpen(false)} />
           </div>
         </div>
       )}

@@ -1,5 +1,10 @@
 # Tài liệu Thiết kế & Triển khai Frontend — RailGo Booking System
 
+> **Cập nhật xác thực:** Backend hiện dùng JWT, không dùng `X-User-Id` hay chọn
+> tài khoản demo. Luồng đăng ký/đăng nhập/tạo hồ sơ đã được tích hợp; xem
+> [auth-flow.md](./auth-flow.md) để có hợp đồng hiện tại. Các mô tả actor/session
+> giả lập bên dưới là thiết kế cũ, không dùng để triển khai xác thực.
+
 > **Dành cho AI Developer / Frontend Engineer**: Tài liệu này đóng vai trò là Blueprint kỹ thuật hoàn chỉnh để triển khai toàn bộ giao diện và logic Frontend (Next.js App Router) cho hệ thống đặt vé tàu/xe **RailGo**, kết nối trực tiếp với Monolithic Spring Boot Backend đã có sẵn.
 
 ---

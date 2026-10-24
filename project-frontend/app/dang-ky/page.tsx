@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <AuthShell title="Tạo tài khoản" description="Chỉ mất một phút để bắt đầu đặt vé tàu trực tuyến.">
+    <AuthShell title="Tạo tài khoản" description="Đăng ký bằng email, xác nhận email rồi bổ sung hồ sơ để bắt đầu đặt vé.">
       <RegisterForm />
     </AuthShell>
   )

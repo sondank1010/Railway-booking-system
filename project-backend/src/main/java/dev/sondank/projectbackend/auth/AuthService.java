@@ -18,7 +18,9 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,8 +37,6 @@ public class AuthService {
                     + "sẽ được gửi qua email.";
 
     private static final Set<String> HIDDEN_REGISTER_CODES = Set.of(
-            "user_already_exists",
-            "email_exists",
             "user_banned",
             "over_email_send_rate_limit"
     );
@@ -70,16 +70,31 @@ public class AuthService {
 
     public MessageResponse register(RegisterRequest request) {
         try {
-            exchange(
+            JsonNode signup = exchange(
                     HttpMethod.POST,
-                    "/signup",
+                    UriComponentsBuilder.fromPath("/signup")
+                            .queryParam("redirect_to", "{redirectTo}")
+                            .encode()
+                            .buildAndExpand(supabaseProperties.signupRedirectUrl())
+                            .toUriString(),
                     Map.of(
                             "email", request.email(),
                             "password", request.password()
                     ),
                     null,
-                    Void.class
+                    JsonNode.class
             );
+            // Confirmed accounts may be returned as HTTP 200 with no identities.
+            // Do not mistake this provider response for a newly registered user.
+            JsonNode user = signup.hasNonNull("user") ? signup.get("user") : signup;
+            JsonNode identities = user.path("identities");
+            if (identities.isArray() && identities.isEmpty()) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "ACCOUNT_ALREADY_EXISTS",
+                        "Account already exists"
+                );
+            }
         } catch (SupabaseAuthException ex) {
             if (!HIDDEN_REGISTER_CODES.contains(ex.getProviderCode())) {
                 throw ex;
@@ -271,7 +286,7 @@ public class AuthService {
 
         try {
             ResponseEntity<T> response = supabaseRestTemplate.exchange(
-                    url,
+                    URI.create(url),
                     method,
                     entity,
                     responseType

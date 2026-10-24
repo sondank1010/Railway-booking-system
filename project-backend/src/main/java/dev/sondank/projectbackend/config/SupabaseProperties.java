@@ -8,6 +8,7 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "supabase")
 public record SupabaseProperties(
         @NotBlank String url,
-        @NotBlank String key
+        @NotBlank String key,
+        @NotBlank String signupRedirectUrl
 ) {
 }
