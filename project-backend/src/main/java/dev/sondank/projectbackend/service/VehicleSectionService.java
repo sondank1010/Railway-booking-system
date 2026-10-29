@@ -1,6 +1,8 @@
 package dev.sondank.projectbackend.service;
 
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.vehiclesection.SeatCreateRequest;
 import dev.sondank.projectbackend.dto.vehiclesection.SeatResponse;
 import dev.sondank.projectbackend.dto.vehiclesection.SeatsResponse;
@@ -103,6 +105,7 @@ public class VehicleSectionService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteVehicleSectionById(UUID id) {
         VehicleSection vehicleSection = vehicleSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Section not found"));
@@ -115,6 +118,7 @@ public class VehicleSectionService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public VehicleSectionResponse updateVehicleSectionById(UUID id, VehicleSectionUpdateRequest request) {
         VehicleSection vehicleSection = vehicleSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Section not found"));
@@ -137,6 +141,7 @@ public class VehicleSectionService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public SeatResponse createSeatInVehicleSection(UUID sectionId, @Valid SeatCreateRequest request) {
         VehicleSection vehicleSection = vehicleSectionRepository.findById(sectionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle section not found"));

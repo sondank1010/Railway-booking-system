@@ -21,24 +21,21 @@ public class PaymentController {
 
     @PostMapping("/{paymentId}/mock-success")
     public ResponseEntity<PaymentResponse> completeMockPayment(
-            @PathVariable("paymentId") UUID paymentId,
-            @RequestHeader("X-User-Id") UUID actorUserId
+            @PathVariable("paymentId") UUID paymentId
     ) {
         return ResponseEntity.ok(
                 paymentService.completeMockPayment(
-                        paymentId,
-                        actorUserId
+                        paymentId
                 )
         );
     }
 
     @PostMapping("/{paymentId}/cancel")
     public ResponseEntity<PaymentResponse> cancelPayment(
-            @PathVariable("paymentId") UUID paymentId,
-            @RequestHeader("X-User-Id") UUID actorUserId
+            @PathVariable("paymentId") UUID paymentId
     ) {
         return ResponseEntity.ok(
-                paymentService.cancelPayment(paymentId, actorUserId)
+                paymentService.cancelPayment(paymentId)
         );
     }
 }

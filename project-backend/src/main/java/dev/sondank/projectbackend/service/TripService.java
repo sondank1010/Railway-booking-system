@@ -1,6 +1,8 @@
 package dev.sondank.projectbackend.service;
 
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.trip.TripResponse;
 import dev.sondank.projectbackend.dto.trip.TripCreateRequest;
 import dev.sondank.projectbackend.dto.trip.TripUpdateRequest;
@@ -45,10 +47,19 @@ public class TripService {
 
     private final TripMapper tripMapper;
 
+    private final TripInitializationService tripInitializationService;
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public TripResponse createTrip(TripCreateRequest request) {
         if (tripRepository.existsByTripCode(request.tripCode())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Trip code already exists");
+        }
+
+        if (request.status() != TripStatus.SCHEDULED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "New trips must have SCHEDULED status"
+            );
         }
 
         Route route = routeRepository.findById(request.routeId())
@@ -63,15 +74,26 @@ public class TripService {
         trip.setCreatedAt(now);
         trip.setUpdatedAt(now);
 
+        Trip savedTrip;
+
         try {
-            Trip savedTrip = tripRepository.saveAndFlush(trip);
-            return tripMapper.toTripResponseDTO(savedTrip);
+            savedTrip = tripRepository.saveAndFlush(trip);
         } catch (DataIntegrityViolationException exception) {
             if (isUniqueConstraintViolation(exception)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Trip code already exists", exception);
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Trip code already exists",
+                        exception
+                );
             }
+
             throw exception;
         }
+
+        tripInitializationService.initialize(savedTrip, request);
+        tripRepository.flush();
+        return tripMapper.toTripResponseDTO(savedTrip);
+
     }
 
     private boolean isUniqueConstraintViolation(Throwable exception) {
@@ -86,72 +108,81 @@ public class TripService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public TripResponse updateTrip(UUID tripId, TripUpdateRequest request) {
         if (!request.hasAnyField()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one trip field must be provided");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "At least one trip field must be provided"
+            );
         }
 
-        Trip trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trip not found"));
+        Trip trip = tripRepository.findByIdForUpdate(tripId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Trip not found"
+                ));
+
+        // Các field này liên quan đến stops/seats đã khởi tạo.
+        // Không sửa riêng lẻ qua endpoint PATCH thông thường.
+        if (request.isRouteIdProvided()
+                || request.isVehicleIdProvided()
+                || request.isDepartureAtProvided()
+                || request.isArrivalAtProvided()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Route, vehicle and timetable cannot be changed through this endpoint"
+            );
+        }
 
         if (request.isTripCodeProvided()) {
-            if (request.getTripCode() == null || request.getTripCode().isBlank()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trip code must not be blank");
+            String tripCode = request.getTripCode();
+
+            if (tripCode == null || tripCode.isBlank()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Trip code must not be blank"
+                );
             }
-            if (!request.getTripCode().equalsIgnoreCase(trip.getTripCode())
-                    && tripRepository.existsByTripCode(request.getTripCode())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Trip code already exists");
+
+            if (!tripCode.equals(trip.getTripCode())
+                    && tripRepository.existsByTripCode(tripCode)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Trip code already exists"
+                );
             }
-            trip.setTripCode(request.getTripCode());
+
+            trip.setTripCode(tripCode);
         }
 
-        if (request.isRouteIdProvided()) {
-            if (request.getRouteId() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Route cannot be null");
-            }
-            Route route = routeRepository.findById(request.getRouteId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Route not found"));
-            trip.setRoute(route);
-        }
-
-        if (request.isVehicleIdProvided()) {
-            if (request.getVehicleId() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vehicle cannot be null");
-            }
-            Vehicle vehicle = vehicleRepository.findById(request.getVehicleId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found"));
-            trip.setVehicle(vehicle);
-        }
-
-        if (request.isDepartureAtProvided()) {
-            if (request.getDepartureAt() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Departure time cannot be null");
-            }
-            trip.setDepartureAt(request.getDepartureAt());
-        }
-        if (request.isArrivalAtProvided()) {
-            trip.setArrivalAt(request.getArrivalAt());
-        }
         if (request.isStatusProvided()) {
             if (request.getStatus() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trip status cannot be null");
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Trip status cannot be null"
+                );
             }
+
+            requireValidStatusTransition(trip.getStatus(), request.getStatus());
             trip.setStatus(request.getStatus());
         }
+
         if (request.isBookingOpenAtProvided()) {
             trip.setBookingOpenAt(request.getBookingOpenAt());
         }
+
         if (request.isBookingCloseAtProvided()) {
             trip.setBookingCloseAt(request.getBookingCloseAt());
         }
 
-        if (trip.getArrivalAt() != null && !trip.getArrivalAt().isAfter(trip.getDepartureAt())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Arrival time must be after departure time");
-        }
-        if (trip.getBookingOpenAt() != null && trip.getBookingCloseAt() != null
+        if (trip.getBookingOpenAt() != null
+                && trip.getBookingCloseAt() != null
                 && !trip.getBookingCloseAt().isAfter(trip.getBookingOpenAt())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Booking close time must be after booking open time");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Booking close time must be after booking open time"
+            );
         }
 
         trip.setUpdatedAt(Instant.now());
@@ -161,9 +192,34 @@ public class TripService {
             return tripMapper.toTripResponseDTO(updatedTrip);
         } catch (DataIntegrityViolationException exception) {
             if (isUniqueConstraintViolation(exception)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Trip code already exists", exception);
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Trip code already exists",
+                        exception
+                );
             }
+
             throw exception;
+        }
+    }
+
+    private void requireValidStatusTransition(TripStatus current, TripStatus target) {
+        if (current == target) {
+            return;
+        }
+        if (target == TripStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Trip cancellation requires booking and payment handling and is not supported through PATCH");
+        }
+        boolean allowed = switch (current) {
+            case SCHEDULED -> target == TripStatus.BOARDING;
+            case BOARDING -> target == TripStatus.DEPARTED;
+            case DEPARTED -> target == TripStatus.ARRIVED;
+            case ARRIVED, CANCELLED -> false;
+        };
+        if (!allowed) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot change trip status from " + current + " to " + target);
         }
     }
 

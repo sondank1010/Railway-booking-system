@@ -2,13 +2,12 @@ package dev.sondank.projectbackend.dto.trip;
 
 import dev.sondank.projectbackend.model.enums.TripStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Schema(description = "Request body for creating a trip")
@@ -32,6 +31,7 @@ public record TripCreateRequest(
 
         @Schema(description = "Scheduled arrival time; must be after departure time when provided",
                 example = "2026-10-01T16:00:00+07:00")
+        @NotNull(message = "Arrival time is required")
         OffsetDateTime arrivalAt,
 
         @Schema(description = "Trip status", example = "SCHEDULED")
@@ -43,12 +43,34 @@ public record TripCreateRequest(
 
         @Schema(description = "Time when booking closes; must be after booking open time when both are provided",
                 example = "2026-10-01T07:30:00Z")
-        Instant bookingCloseAt
+        Instant bookingCloseAt,
+
+        @Schema(description = "Origin station for a direct trip")
+        UUID originStationId,
+
+        @Schema(description = "Destination station for a direct trip")
+        UUID destinationStationId,
+
+        @Size(min = 2)
+        List<@NotNull @Valid TripStopCreateRequest> stops,
+
+
+        @NotEmpty
+        List<@NotNull @Valid TripFareCreateRequest> fares
 ) {
     public TripCreateRequest {
         if (tripCode != null) {
             tripCode = tripCode.trim().toUpperCase();
         }
+    }
+
+    @AssertTrue(message = "Provide distinct origin and destination stations, or legacy stop schedules")
+    public boolean isJourneyProvided() {
+        if (originStationId != null || destinationStationId != null) {
+            return originStationId != null && destinationStationId != null
+                    && !originStationId.equals(destinationStationId) && stops == null;
+        }
+        return stops != null && stops.size() >= 2;
     }
 
     @AssertTrue(message = "Arrival time must be after departure time")

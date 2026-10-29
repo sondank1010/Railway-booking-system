@@ -4,9 +4,16 @@ import dev.sondank.projectbackend.dto.booking.BookingShortResponse;
 import dev.sondank.projectbackend.exception.GlobalExceptionHandler;
 import dev.sondank.projectbackend.model.AppUser;
 import dev.sondank.projectbackend.model.enums.AppUserRole;
+import dev.sondank.projectbackend.model.enums.AppUserStatus;
+import dev.sondank.projectbackend.repository.AppUserRepository;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.util.ReflectionTestUtils;
+import java.util.Optional;
 import dev.sondank.projectbackend.model.enums.BookingStatus;
 import dev.sondank.projectbackend.repository.BookingRepository;
-import dev.sondank.projectbackend.service.AppUserService;
+import dev.sondank.projectbackend.service.CurrentUserService;
 import dev.sondank.projectbackend.service.BookingService;
 import dev.sondank.projectbackend.service.PaymentService;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @ExtendWith(MockitoExtension.class)
 class MyBookingsTest {
-    @Mock private AppUserService appUserService;
+    @Mock private CurrentUserService currentUserService;
     @Mock private BookingRepository bookingRepository;
     @InjectMocks private BookingService bookingService;
     @InjectMocks private PaymentService paymentService;
@@ -53,14 +60,14 @@ class MyBookingsTest {
         AppUser actor = new AppUser();
         actor.setId(userId);
         actor.setRole(role);
-        when(appUserService.requireActiveUser(userId)).thenReturn(actor);
+        when(currentUserService.requireActiveUser()).thenReturn(actor);
         UUID bookingId = UUID.randomUUID();
         when(bookingRepository.findShortResponsesByUserId(userId)).thenReturn(List.of(
                 new BookingShortResponse(bookingId, "BK123", userId, BookingStatus.PENDING,
                         new BigDecimal("500000.00"), null, null, Instant.now(), null)
         ));
 
-        mvc.perform(get("/api/v1/bookings/me").header("X-User-Id", userId))
+        mvc.perform(get("/api/v1/bookings/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(bookingId.toString()))
@@ -78,10 +85,10 @@ class MyBookingsTest {
     void returnsEmptyArrayWhenActorHasNoBookings() throws Exception {
         AppUser actor = new AppUser();
         actor.setId(userId);
-        when(appUserService.requireActiveUser(userId)).thenReturn(actor);
+        when(currentUserService.requireActiveUser()).thenReturn(actor);
         when(bookingRepository.findShortResponsesByUserId(userId)).thenReturn(List.of());
 
-        mvc.perform(get("/api/v1/bookings/me").header("X-User-Id", userId))
+        mvc.perform(get("/api/v1/bookings/me"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
     }
@@ -89,28 +96,63 @@ class MyBookingsTest {
     @ParameterizedTest
     @EnumSource(value = HttpStatus.class, names = {"FORBIDDEN", "NOT_FOUND"})
     void rejectsInvalidActorBeforeQueryingBookings(HttpStatus status) throws Exception {
-        when(appUserService.requireActiveUser(userId))
+        when(currentUserService.requireActiveUser())
                 .thenThrow(new ResponseStatusException(status, "User unavailable"));
 
-        mvc.perform(get("/api/v1/bookings/me").header("X-User-Id", userId))
+        mvc.perform(get("/api/v1/bookings/me"))
                 .andExpect(status().is(status.value()));
 
         verifyNoInteractions(bookingRepository);
     }
 
     @Test
-    void requiresUserHeader() throws Exception {
-        mvc.perform(get("/api/v1/bookings/me"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("MISSING_REQUEST_HEADER"));
-        verifyNoInteractions(appUserService, bookingRepository);
+    void jwtSubjectDeterminesActorEvenWithAnotherUsersHeader() throws Exception {
+        AppUserRepository users = mock(AppUserRepository.class);
+        ReflectionTestUtils.setField(bookingService, "currentUserService", new CurrentUserService(users));
+        AppUser actor = new AppUser();
+        actor.setId(userId);
+        actor.setStatus(AppUserStatus.ACTIVE);
+        String subject = "authenticated-subject";
+        when(users.findByExternalSubject(subject)).thenReturn(Optional.of(actor));
+        when(bookingRepository.findShortResponsesByUserId(userId)).thenReturn(List.of());
+        Jwt jwt = Jwt.withTokenValue("test-token")
+                .header("alg", "RS256").subject(subject).build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
+        try {
+            mvc.perform(get("/api/v1/bookings/me")
+                            .header("X-User-Id", UUID.randomUUID()))
+                    .andExpect(status().isOk());
+            verify(users).findByExternalSubject(subject);
+            verify(bookingRepository).findShortResponsesByUserId(userId);
+            verifyNoMoreInteractions(bookingRepository);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test
-    void rejectsMalformedUserId() throws Exception {
-        mvc.perform(get("/api/v1/bookings/me").header("X-User-Id", "invalid"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT_TYPE"));
-        verifyNoInteractions(appUserService, bookingRepository);
+    void rejectsUnauthenticatedActorWithoutQueryingBookings() throws Exception {
+        when(currentUserService.requireActiveUser())
+                .thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+
+        mvc.perform(get("/api/v1/bookings/me"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "invalid", "00000000-0000-0000-0000-000000000001"
+    })
+    void ignoresClientSuppliedUserId(String suppliedId) throws Exception {
+        AppUser actor = new AppUser();
+        actor.setId(userId);
+        when(currentUserService.requireActiveUser()).thenReturn(actor);
+        when(bookingRepository.findShortResponsesByUserId(userId)).thenReturn(List.of());
+
+        mvc.perform(get("/api/v1/bookings/me").header("X-User-Id", suppliedId))
+                .andExpect(status().isOk());
+        verify(bookingRepository).findShortResponsesByUserId(userId);
+        verifyNoMoreInteractions(bookingRepository);
     }
 }

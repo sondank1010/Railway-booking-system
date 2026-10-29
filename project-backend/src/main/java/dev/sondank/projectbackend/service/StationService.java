@@ -1,5 +1,7 @@
 package dev.sondank.projectbackend.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import dev.sondank.projectbackend.dto.station.StationCreateRequest;
 import dev.sondank.projectbackend.dto.station.StationResponse;
 import dev.sondank.projectbackend.dto.station.StationUpdateRequest;
@@ -67,6 +69,7 @@ public class StationService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public StationResponse createStation(StationCreateRequest request) {
         if(stationRepository.existsByCode(request.code())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Station code already exists");
@@ -92,6 +95,7 @@ public class StationService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public StationResponse updateStationById(UUID id, StationUpdateRequest request) {
         Station station = stationRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Station not found"));
@@ -131,6 +135,7 @@ public class StationService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteStationById(UUID id) {
         Station station = stationRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Station not found"));

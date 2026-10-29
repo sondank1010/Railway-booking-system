@@ -30,7 +30,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class TicketServiceTest {
     @Mock private TicketRepository ticketRepository;
-    @Mock private AppUserService appUserService;
+    @Mock private CurrentUserService currentUserService;
     @Spy private BookingMapper bookingMapper = Mappers.getMapper(BookingMapper.class);
     @InjectMocks private TicketService ticketService;
 
@@ -48,7 +48,7 @@ class TicketServiceTest {
         ticket.setId(UUID.randomUUID());
         ticket.setTicketCode("TK-000001");
         ticket.setBooking(booking);
-        when(appUserService.requireActiveUser(actor.getId())).thenReturn(actor);
+        when(currentUserService.requireActiveUser()).thenReturn(actor);
     }
 
     @ParameterizedTest
@@ -93,7 +93,7 @@ class TicketServiceTest {
         actor.setRole(role);
         when(ticketRepository.findAllByBooking_User_IdOrderByCreatedAtDescIdDesc(actor.getId()))
                 .thenReturn(List.of(ticket));
-        var details = ticketService.getMyTickets(actor.getId());
+        var details = ticketService.getMyTickets();
         assertEquals(List.of(ticket.getId()), details.stream().map(TicketDetail::id).toList());
         assertEquals(ticket.getTicketCode(), details.getFirst().ticketCode());
         verify(ticketRepository).findAllByBooking_User_IdOrderByCreatedAtDescIdDesc(actor.getId());
@@ -103,11 +103,11 @@ class TicketServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2})
     void inactiveUserCannotQueryTickets(int operation) {
-        when(appUserService.requireActiveUser(actor.getId()))
+        when(currentUserService.requireActiveUser())
                 .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "User is not active"));
         var exception = assertThrows(ResponseStatusException.class, () -> {
             if (operation == 2) {
-                ticketService.getMyTickets(actor.getId());
+                ticketService.getMyTickets();
             } else {
                 readTicket(operation == 1);
             }
@@ -122,7 +122,7 @@ class TicketServiceTest {
         actor.setRole(role);
         when(ticketRepository.findAllByBooking_User_IdOrderByCreatedAtDescIdDesc(actor.getId()))
                 .thenReturn(List.of());
-        assertTrue(ticketService.getMyTickets(actor.getId()).isEmpty());
+        assertTrue(ticketService.getMyTickets().isEmpty());
     }
 
     private void setDifferentOwner() {
@@ -141,7 +141,7 @@ class TicketServiceTest {
 
     private TicketDetail readTicket(boolean byCode) {
         return byCode
-                ? ticketService.getTicketDetailByCode(ticket.getTicketCode(), actor.getId())
-                : ticketService.getTicketDetailById(ticket.getId(), actor.getId());
+                ? ticketService.getTicketDetailByCode(ticket.getTicketCode())
+                : ticketService.getTicketDetailById(ticket.getId());
     }
 }

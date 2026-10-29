@@ -6,14 +6,22 @@ import dev.sondank.projectbackend.model.enums.SeatType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface SeatTemplateRepository extends JpaRepository<SeatTemplate, UUID> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from SeatTemplate s where s.id = :id")
+    Optional<SeatTemplate> findByIdForUpdate(@Param("id") UUID id);
+
     @Query(value = """
         select new dev.sondank.projectbackend.dto.vehiclesection.SeatResponse(
             s.id, s.section.id, s.seatLabel, s.seatClass, s.seatType,
@@ -63,4 +71,17 @@ public interface SeatTemplateRepository extends JpaRepository<SeatTemplate, UUID
             UUID seatId
     );
     boolean existsBySection_IdAndSeatLabel(UUID sectionId, @NotBlank @Size(max = 20) String seatLabel);
+
+    @Query("""
+        select s
+        from SeatTemplate s
+        join fetch s.section section
+        where section.vehicle.id = :vehicleId
+          and s.isActive = true
+        order by section.displayOrder, s.seatLabel
+        """)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<SeatTemplate> findActiveSeatsByVehicleId(
+            @Param("vehicleId") UUID vehicleId
+    );
 }

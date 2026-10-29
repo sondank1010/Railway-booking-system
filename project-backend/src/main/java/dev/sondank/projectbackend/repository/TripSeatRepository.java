@@ -11,6 +11,10 @@ import java.util.UUID;
 
 @Repository
 public interface TripSeatRepository extends JpaRepository<TripSeat, UUID> {
+    List<TripSeat> findAllByTrip_IdOrderBySectionCodeAscSeatLabelAsc(UUID tripId);
+
+    boolean existsBySeatTemplate_Id(UUID seatTemplateId);
+
     @EntityGraph(attributePaths = "seatTemplate")
     List<TripSeat> findAllByTrip_IdAndIdIn(
             UUID tripId,
