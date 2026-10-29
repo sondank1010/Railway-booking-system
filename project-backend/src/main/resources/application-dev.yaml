@@ -47,3 +47,4 @@ jobs:
 supabase:
   url: ${SUPABASE_URL}
   key: ${SUPABASE_PUBLISHABLE_KEY}
+  signup-redirect-url: ${SIGNUP_REDIRECT_URL}

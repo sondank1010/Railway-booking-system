@@ -16,7 +16,7 @@ interface Tokens {
 }
 
 export class BackendError extends Error {
-  constructor(public status: number, public code: string) {
+  constructor(public status: number, public code: string, public details?: { message?: string; violations?: { field: string; message: string }[] }) {
     super(code)
   }
 }
@@ -38,7 +38,7 @@ export async function backend<T>(path: string, init: RequestInit = {}): Promise<
   }
   if (!response.ok) {
     const error = await response.json().catch(() => null)
-    throw new BackendError(response.status, error?.code ?? 'REQUEST_FAILED')
+    throw new BackendError(response.status, error?.code ?? 'REQUEST_FAILED', { message: error?.message, violations: error?.violations })
   }
   if (response.status === 204) return undefined as T
   try {

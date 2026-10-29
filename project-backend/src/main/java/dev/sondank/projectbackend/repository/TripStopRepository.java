@@ -10,5 +10,8 @@ import java.util.UUID;
 
 @Repository
 public interface TripStopRepository extends JpaRepository<TripStop, UUID> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "station")
+    java.util.List<TripStop> findAllByTrip_IdOrderByStopSequenceAsc(UUID tripId);
+
     Optional<TripStop> findByIdAndTrip_Id(UUID id, UUID tripId);
 }

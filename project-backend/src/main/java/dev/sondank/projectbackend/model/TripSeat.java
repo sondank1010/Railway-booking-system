@@ -35,6 +35,9 @@ public class TripSeat {
 
   private String sectionCode;
   private String seatLabel;
+  private String seatClass;
+  private Integer rowNumber;
+  private Integer columnNumber;
 
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.NAMED_ENUM)

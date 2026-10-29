@@ -45,3 +45,7 @@ export async function authRequest<T>(action: string, body?: unknown): Promise<T>
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Có lỗi xảy ra. Vui lòng thử lại.'
 }
+
+export async function getMe(): Promise<import('./types').AppUser> {
+  return authRequest<import('./types').AppUser>('me')
+}

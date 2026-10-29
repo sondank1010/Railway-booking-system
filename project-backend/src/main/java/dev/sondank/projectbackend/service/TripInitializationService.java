@@ -19,6 +19,7 @@ import java.util.*;
 public class TripInitializationService {
 
     private final RouteStopRepository routeStopRepository;
+    private final StationRepository stationRepository;
     private final SeatTemplateRepository seatTemplateRepository;
     private final TripStopRepository tripStopRepository;
     private final TripSeatRepository tripSeatRepository;
@@ -26,7 +27,8 @@ public class TripInitializationService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void initialize(Trip trip, TripCreateRequest request) {
-        Map<Integer, TripStop> stops = buildStops(trip, request);
+        Map<Integer, TripStop> stops = request.originStationId() != null || request.destinationStationId() != null
+                ? buildDirectStops(trip, request) : buildStops(trip, request);
 
         List<SeatTemplate> templates =
                 seatTemplateRepository.findActiveSeatsByVehicleId(
@@ -45,6 +47,38 @@ public class TripInitializationService {
         trip.getStops().addAll(stops.values());
         trip.getSeats().addAll(seats);
         trip.getFares().addAll(fares);
+    }
+
+    // Direct journeys keep two internal stops for existing ticket/fare foreign keys.
+    // They do not require route_stop configuration or intermediate schedules.
+    private Map<Integer, TripStop> buildDirectStops(Trip trip, TripCreateRequest request) {
+        if (request.originStationId() == null || request.destinationStationId() == null
+                || request.originStationId().equals(request.destinationStationId()) || request.stops() != null) {
+            throw badRequest("Provide distinct origin and destination without intermediate stops");
+        }
+        if (trip.getArrivalAt() == null || trip.getDepartureAt() == null
+                || !trip.getArrivalAt().isAfter(trip.getDepartureAt())) {
+            throw badRequest("Arrival must be after departure");
+        }
+        Map<Integer, TripStop> result = new LinkedHashMap<>();
+        var ids = List.of(request.originStationId(), request.destinationStationId());
+        for (int i = 0; i < ids.size(); i++) {
+            Station station = stationRepository.findById(ids.get(i))
+                    .orElseThrow(() -> badRequest("Station not found"));
+            if (!Boolean.TRUE.equals(station.getIsActive())) throw badRequest("Station must be active");
+            if (!station.getStationType().name().equals("MIXED")
+                    && !station.getStationType().name().equals(trip.getRoute().getTransportType().name())) {
+                throw badRequest("Station type does not match route transport type");
+            }
+            TripStop stop = new TripStop();
+            stop.setTrip(trip);
+            stop.setStation(station);
+            stop.setStopSequence(i + 1);
+            if (i == 0) stop.setDepartureAt(trip.getDepartureAt().toInstant());
+            else stop.setArriveAt(trip.getArrivalAt().toInstant());
+            result.put(i + 1, stop);
+        }
+        return result;
     }
 
     private Map<Integer, TripStop> buildStops(
@@ -190,6 +224,9 @@ public class TripInitializationService {
             seat.setSeatTemplate(template);
             seat.setSectionCode(template.getSection().getCode());
             seat.setSeatLabel(label);
+            seat.setSeatClass(template.getSeatClass());
+            seat.setRowNumber(template.getRowNumber());
+            seat.setColumnNumber(template.getColumnNumber());
             seat.setSeatType(template.getSeatType());
             seat.setStatus(TripSeatStatus.ACTIVE);
 

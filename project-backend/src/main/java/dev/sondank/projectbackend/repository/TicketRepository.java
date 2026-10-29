@@ -15,6 +15,8 @@ import java.util.Set;
 import java.util.UUID;
 
 public interface TicketRepository extends JpaRepository<Ticket, UUID> {
+    @EntityGraph(attributePaths = {"passenger", "trip.vehicle", "tripSeat", "originStop.station", "destinationStop.station"})
+    List<Ticket> findAllByBooking_IdOrderByCreatedAtAscIdAsc(UUID bookingId);
     @Override
     @NonNull
     @EntityGraph(attributePaths = "booking")
@@ -41,6 +43,13 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
             @Param("originSequence") int originSequence,
             @Param("destinationSequence") int destinationSequence
     );
+
+    interface SeatOccupancy {
+        UUID getSeatId();
+        TicketStatus getStatus();
+    }
+    @Query("select distinct t.tripSeat.id as seatId, t.status as status from Ticket t where t.trip.id = :tripId and t.status in :statuses")
+    List<SeatOccupancy> findSeatOccupancy(@Param("tripId") UUID tripId, @Param("statuses") Collection<TicketStatus> statuses);
 
     @Query(
             value = "SELECT nextval('public.ticket_code_seq')",

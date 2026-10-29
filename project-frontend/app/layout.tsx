@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Suspense } from 'react'
 import { Be_Vietnam_Pro } from 'next/font/google'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
@@ -35,13 +36,15 @@ export default function RootLayout({
     <html lang="vi" className={beVietnamPro.variable}>
       <body className="flex min-h-screen flex-col antialiased">
         <AuthProvider>
-          <SiteHeader />
+          <Suspense fallback={<div className="h-16 bg-navy" />}>
+            <SiteHeader />
+          </Suspense>
           <div className="flex-1">{children}</div>
-          <SiteFooter />
+          <Suspense fallback={null}>
+            <SiteFooter />
+          </Suspense>
         </AuthProvider>
       </body>
     </html>
   )
 }
-
-

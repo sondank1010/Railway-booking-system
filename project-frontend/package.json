@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:auth": "node --test tests/auth.integration.mjs"
+    "test:auth": "node --test tests/auth.integration.mjs",
+    "test:admin": "node --test tests/admin-logic.test.mjs tests/admin.integration.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

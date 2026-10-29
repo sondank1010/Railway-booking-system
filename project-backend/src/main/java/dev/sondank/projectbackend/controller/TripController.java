@@ -23,6 +23,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TripController {
     private final TripService tripService;
+    private final dev.sondank.projectbackend.service.TripSeatViewService tripSeatViewService;
+
+    @GetMapping("/{tripId}/seats")
+    public ResponseEntity<dev.sondank.projectbackend.dto.trip.TripSeatLayoutResponse> getTripSeats(@PathVariable UUID tripId) {
+        return ResponseEntity.ok(tripSeatViewService.getLayout(tripId));
+    }
+
 
     @PostMapping
     public ResponseEntity<TripResponse> createTrip(@Valid @RequestBody TripCreateRequest request) {
@@ -56,7 +63,7 @@ public class TripController {
     @GetMapping("/{id}")
     public ResponseEntity<TripResponse> getTripById(@PathVariable UUID id) {
        TripResponse trip = tripService.getTripById(id);
-       return ResponseEntity.status(HttpStatus.CREATED).body(trip);
+       return ResponseEntity.ok(trip);
     }
 
 

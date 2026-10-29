@@ -17,6 +17,7 @@ import java.util.List;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
+    Optional<Booking> findByBookingCode(String bookingCode);
     @Query("""
             select new dev.sondank.projectbackend.dto.booking.BookingShortResponse(
                 b.id, b.bookingCode, b.user.id, b.status, b.totalAmount,

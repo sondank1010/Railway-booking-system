@@ -10,6 +10,9 @@ import java.util.UUID;
 
 @Repository
 public interface TripFareRepository extends JpaRepository<TripFare, UUID> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"originStop", "destinationStop"})
+    List<TripFare> findAllByTrip_Id(UUID tripId);
+
     List<TripFare>
     findAllByTrip_IdAndOriginStop_IdAndDestinationStop_IdAndSeatClassIn(
             UUID tripId,

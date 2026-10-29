@@ -45,7 +45,12 @@ public record TripCreateRequest(
                 example = "2026-10-01T07:30:00Z")
         Instant bookingCloseAt,
 
-        @NotNull
+        @Schema(description = "Origin station for a direct trip")
+        UUID originStationId,
+
+        @Schema(description = "Destination station for a direct trip")
+        UUID destinationStationId,
+
         @Size(min = 2)
         List<@NotNull @Valid TripStopCreateRequest> stops,
 
@@ -57,6 +62,15 @@ public record TripCreateRequest(
         if (tripCode != null) {
             tripCode = tripCode.trim().toUpperCase();
         }
+    }
+
+    @AssertTrue(message = "Provide distinct origin and destination stations, or legacy stop schedules")
+    public boolean isJourneyProvided() {
+        if (originStationId != null || destinationStationId != null) {
+            return originStationId != null && destinationStationId != null
+                    && !originStationId.equals(destinationStationId) && stops == null;
+        }
+        return stops != null && stops.size() >= 2;
     }
 
     @AssertTrue(message = "Arrival time must be after departure time")

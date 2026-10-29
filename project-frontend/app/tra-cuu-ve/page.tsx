@@ -4,7 +4,7 @@ import { TicketLookup } from '@/components/tra-cuu-ve/ticket-lookup'
 export const metadata: Metadata = {
   title: 'Tra cứu vé nhanh | RailGo',
   description:
-    'Tra cứu thông tin vé tàu hỏa điện tử, kiểm tra toa xe, chỗ ngồi và lịch trình tàu chạy nhanh chóng bằng mã vé.',
+    'Tra cứu vé tàu hỏa và xe khách, xem chỗ ngồi và lịch trình bằng mã vé hoặc mã đặt chỗ.',
 }
 
 export default function TicketLookupPage() {

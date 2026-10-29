@@ -18,6 +18,10 @@ export function SiteHeader() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
+  if (pathname === '/admin' || (pathname.startsWith('/admin/') && !pathname.startsWith('/admin-login'))) {
+    return null
+  }
+
   return (
     <header className="sticky top-0 z-50 bg-navy text-navy-foreground">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-4 sm:px-6">
@@ -31,7 +35,10 @@ export function SiteHeader() {
         <nav aria-label="Điều hướng chính" className="hidden flex-1 md:block">
           <ul className="flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
-              const active = item.href === '/' && pathname === '/'
+              const active =
+                item.href === '/'
+                  ? pathname === '/'
+                  : pathname === item.href || (item.href !== '#' && pathname.startsWith(`${item.href}/`))
               return (
                 <li key={item.label}>
                   <Link
@@ -118,3 +125,4 @@ export function SiteHeader() {
     </header>
   )
 }
+

@@ -4,5 +4,3 @@ spring:
   profiles:
     active: dev
 
-supabase:
-  signup-redirect-url: ${SIGNUP_REDIRECT_URL:http://localhost:3000/dang-ky-thanh-cong}

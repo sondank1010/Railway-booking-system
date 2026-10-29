@@ -33,8 +33,13 @@ async function errorResponse(error: unknown) {
 export async function GET(request: Request, context: Context) {
   try {
     checkOrigin(request)
-    if ((await context.params).action !== 'session') return json({ code: 'NOT_FOUND' }, 404)
-    return json(await readSession())
+    const { action } = await context.params
+    if (action === 'session') return json(await readSession())
+    if (action === 'me') {
+      const user = await authenticatedBackend<AppUser>('/me')
+      return json(user)
+    }
+    return json({ code: 'NOT_FOUND' }, 404)
   } catch (error) {
     if (error instanceof BackendError && error.status === 401) {
       await clearSession()
