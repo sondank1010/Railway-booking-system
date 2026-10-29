@@ -5,6 +5,8 @@ Next.js App Router + TypeScript + Tailwind CSS. Giao diện nền được copy 
 
 ## Chạy local
 
+Deploy production: xem [CI/CD Docker + GHCR lên VPS](../deploy/frontend/README.md).
+
 ```bash
 npm install
 # Copy .env.example thành .env.local và đặt BACKEND_API_URL nếu backend không ở cổng 8080.
